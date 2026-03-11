@@ -1,0 +1,4746 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Sohbet - Elite</title>
+    <!-- Modern Fontlar -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <!-- Cropper.js -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <style>
+        :root {
+            --bg-base: #1e2418;
+            /* TSK Haki */
+            --bg-panel: rgba(20, 30, 20, 0.6);
+            --blur-fx: blur(25px);
+            --accent-tactical: #e30a17;
+            /* TSK Kırmızısı */
+            --accent-green: #4a634a;
+            --text-main: #ffffff;
+            --text-muted: #abb8ab;
+            --border-tactical: rgba(255, 255, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            height: 100dvh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            flex-direction: column;
+            background-image:
+                radial-gradient(circle at center, rgba(30, 36, 24, 0.02), rgba(15, 20, 15, 0.5)),
+                linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2));
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            overscroll-behavior: none;
+            position: relative;
+        }
+
+        /* Arka Plan Harita Katmanı (Sadece Harita ve Glow) */
+        .bg-map {
+            position: fixed;
+            inset: 0;
+            z-index: -5;
+            background-image: url("turkiye_ultra_wide_v5.png");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            pointer-events: none;
+            animation: mapBorderBreath 8s infinite ease-in-out;
+            opacity: 0.8;
+        }
+
+        @keyframes mapBorderBreath {
+
+            0%,
+            100% {
+                filter: brightness(1) drop-shadow(0 0 10px rgba(227, 10, 23, 0.1));
+                transform: scale(1);
+            }
+
+            50% {
+                filter: brightness(1.25) drop-shadow(0 0 30px rgba(227, 10, 23, 0.8));
+                transform: scale(1.002);
+            }
+        }
+
+        @keyframes mapBreath {
+
+            0%,
+            100% {
+                filter: brightness(1) contrast(1);
+            }
+
+            50% {
+                filter: brightness(1.15) contrast(1.05) saturate(1.1);
+            }
+        }
+
+        /* Arka Plan Tarama Halkaları (DPI Radar Pulse) */
+        .bg-scan-circles {
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            pointer-events: none;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.15;
+        }
+
+        .bg-scan-circle {
+            position: absolute;
+            border: 2px solid var(--accent-tactical);
+            border-radius: 50%;
+            animation: radarPulse 8s infinite linear;
+            opacity: 0;
+        }
+
+        .bg-scan-circle:nth-child(2) {
+            animation-delay: 2s;
+        }
+
+        .bg-scan-circle:nth-child(3) {
+            animation-delay: 4s;
+        }
+
+        .bg-scan-circle:nth-child(4) {
+            animation-delay: 6s;
+        }
+
+        @keyframes radarPulse {
+            0% {
+                width: 0;
+                height: 0;
+                opacity: 1;
+                border-width: 4px;
+            }
+
+            100% {
+                width: 250vmax;
+                height: 250vmax;
+                opacity: 0;
+                border-width: 1px;
+            }
+        }
+
+        /* Sabit Arka Plan Tarama Hattı (Radar Sweep) */
+        .bg-radar-sweep {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 150vmax;
+            height: 150vmax;
+            z-index: -3;
+            background: conic-gradient(from 0deg, rgba(227, 10, 23, 0.15), transparent 45%);
+            transform-origin: top left;
+            pointer-events: none;
+            animation: bgRadarRotate 12s linear infinite;
+            opacity: 0.4;
+        }
+
+        @keyframes bgRadarRotate {
+            from {
+                transform: rotate(0deg) translate(-50%, -50%);
+            }
+
+            to {
+                transform: rotate(360deg) translate(-50%, -50%);
+            }
+        }
+
+        /* Dijital HUD Izgarası ve Tarama Hattı */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* Global Operasyon Arka Planı (Ay Yıldız) */
+        body::before {
+            content: "☾✶";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 500px;
+            color: rgba(255, 255, 255, 0.01);
+            z-index: -2;
+            pointer-events: none;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* ----- SOL PANE (Sidebar) ----- */
+        .sidebar {
+            width: 320px;
+            height: 100%;
+            background: var(--bg-panel);
+            backdrop-filter: var(--blur-fx) saturate(150%);
+            -webkit-backdrop-filter: var(--blur-fx) saturate(150%);
+            border-left: 1px solid var(--border-tactical);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+            order: 2;
+            /* Main chat is order 1, Sidebar is order 2 so it shows on the right */
+        }
+
+        .sidebar::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url("https://i.hizliresim.com/m72pp2r.png");
+            background-repeat: no-repeat;
+            background-position: center bottom 20px;
+            background-size: 150px auto;
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .sidebar-header {
+            padding: 20px 20px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+        }
+
+        .search-wrapper {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 140, 0, 0.15);
+            border-radius: 10px;
+            padding: 5px 12px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-grow: 1;
+            max-width: 140px;
+            box-shadow: inset 0 0 10px rgba(255, 140, 0, 0.02);
+        }
+
+        .search-wrapper:focus-within {
+            border-color: rgba(255, 140, 0, 0.6);
+            background: rgba(255, 140, 0, 0.05);
+            box-shadow: 0 0 15px rgba(255, 140, 0, 0.15), inset 0 0 5px rgba(255, 140, 0, 0.1);
+            transform: scale(1.02);
+        }
+
+        .search-wrapper input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 11px;
+            outline: none;
+            padding-right: 5px;
+        }
+
+        .search-wrapper input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-wrapper svg {
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .header-actions button {
+            background: none;
+            border: none;
+            color: var(--text-main);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .header-actions button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+
+
+        /* Mesaj Listesi */
+
+
+        .chat-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 10px 10px;
+            scrollbar-width: none;
+        }
+
+        .chat-list::-webkit-scrollbar {
+            display: none;
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 0 10px 10px;
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            clip-path: polygon(5% 0, 100% 0, 100% 85%, 95% 100%, 0 100%, 0 15%);
+        }
+
+        .chat-item:hover {
+            background: rgba(227, 10, 23, 0.05);
+            border-color: rgba(227, 10, 23, 0.2);
+            transform: translateX(5px);
+        }
+
+        .chat-item.active {
+            background: rgba(227, 10, 23, 0.1);
+            border-color: var(--accent-tactical);
+            box-shadow: inset 0 0 15px rgba(227, 10, 23, 0.1);
+        }
+
+        .chat-item.active::before {
+            content: "[OP_ACTIVE]";
+            position: absolute;
+            top: 2px;
+            right: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 7px;
+            color: var(--accent-tactical);
+            letter-spacing: 1px;
+        }
+
+        .chat-item-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            /* Modern karemsi tasarım */
+            background-size: cover;
+            margin-right: 12px;
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .chat-item:hover .chat-item-avatar {
+            border-color: #ff8c00;
+            box-shadow: 0 0 15px rgba(255, 140, 0, 0.3);
+        }
+
+        .online-dot {
+            display: none !important;
+            /* Aktiflik bilgisini gizle */
+        }
+
+        .chat-item.active .online-dot {
+            animation: onlinePulse 2s infinite;
+        }
+
+        @keyframes onlinePulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(0, 255, 102, 0.7);
+            }
+
+            70% {
+                transform: scale(1.1);
+                box-shadow: 0 0 0 6px rgba(0, 255, 102, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(0, 255, 102, 0);
+            }
+        }
+
+        .chat-item-content {
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .chat-item-name {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-main);
+            margin-bottom: 2px;
+            display: block;
+            letter-spacing: -0.2px;
+        }
+
+        .chat-item-preview {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 700;
+            /* Kalın yapıldı */
+            max-width: 160px;
+        }
+
+        .chat-item-time {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 700;
+            /* Kalın yapıldı */
+            align-self: flex-start;
+            margin-top: 5px;
+        }
+
+        /* ----- SAĞ PANE (Sohbet Ekranı) ----- */
+        .main-chat {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+            position: relative;
+            order: 1;
+            /* Left side */
+        }
+
+        /* Sohbet Header */
+        .chat-header {
+            height: 80px;
+            padding: 0 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(10, 20, 10, 0.7);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-bottom: 2px solid var(--accent-tactical);
+            z-index: 10;
+            position: relative;
+        }
+
+        .chat-header::before {
+            content: "SECURE_LINE_ESTABLISHED // ENCRYPTION: AES-256";
+            position: absolute;
+            top: 5px;
+            left: 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            color: var(--accent-tactical);
+            opacity: 0.6;
+            letter-spacing: 1px;
+        }
+
+        /* BİR SOHBET SEÇİLMEDİĞİNDEKİ GÖRÜNÜM */
+        .main-chat.no-chat-selected .chat-header,
+        .main-chat.no-chat-selected .messages-container,
+        .main-chat.no-chat-selected .input-area {
+            display: none !important;
+        }
+
+        .main-chat.no-chat-selected::after {
+            content: 'Hoş geldiniz, sohbet etmek için bir kişi seçin.';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--text-muted);
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            width: 80%;
+            opacity: 0.6;
+        }
+
+        .chat-header-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-header-user img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .chat-header-info h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .chat-header-info p {
+            display: none !important;
+            /* Çevrimiçi bilgisini gizle */
+        }
+
+        .chat-header-actions button {
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-left: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chat-header-actions button:hover {
+            background: var(--text-main);
+            color: var(--bg-base);
+        }
+
+        /* Mesaj Baloncukları Alanı */
+        .messages-container {
+            flex-grow: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .messages-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .message {
+            max-width: 65%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            animation: slideInLeft 0.4s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            align-items: flex-end;
+            animation: slideInRight 0.4s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px) scale(0.95);
+                filter: blur(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+                filter: blur(0px);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px) scale(0.95);
+                filter: blur(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+                filter: blur(0px);
+            }
+        }
+
+        .bubble {
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.5;
+            position: relative;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .message.received .bubble {
+            background: rgba(40, 50, 40, 0.6);
+            border-radius: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-right: 3px solid #6a7c6a;
+            color: #fff;
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 90% 100%, 0 100%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .message.received .bubble::before {
+            content: "[INBOUND_MSG]";
+            position: absolute;
+            bottom: -15px;
+            left: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            color: var(--text-muted);
+        }
+
+        .message.sent .bubble {
+            background: linear-gradient(135deg, rgba(227, 10, 23, 0.2) 0%, rgba(179, 8, 18, 0.4) 100%);
+            border-radius: 2px;
+            border: 1px solid rgba(227, 10, 23, 0.3);
+            border-left: 3px solid var(--accent-tactical);
+            color: #fff;
+            clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 0 15%);
+            box-shadow: 0 0 20px rgba(227, 10, 23, 0.1);
+            text-shadow: 0 0 8px rgba(227, 10, 23, 0.3);
+        }
+
+        .message.sent .bubble::before {
+            content: "[OUTBOUND_DATA]";
+            position: absolute;
+            bottom: -15px;
+            right: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            color: var(--accent-tactical);
+        }
+
+        .msg-time {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 6px;
+            margin-left: 4px;
+        }
+
+        .chat-attached-img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 12px;
+            margin-top: 8px;
+            display: block;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.2s;
+            object-fit: cover;
+        }
+
+        .chat-attached-img:hover {
+            transform: scale(1.02);
+        }
+
+        /* Görünce Kaybolan Foto Stil */
+        .view-once-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .view-once-box:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #ff8c00;
+        }
+
+        .view-once-icon {
+            width: 32px;
+            height: 32px;
+            background: #ff8c00;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 0 10px rgba(255, 140, 0, 0.4);
+        }
+
+        .view-once-text {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* Mesaj Yazma Alanı Görsel Önizleme */
+        .image-preview-container {
+            display: none;
+            padding: 8px 12px;
+            background: rgba(10, 10, 12, 0.8);
+            border-top: 1px solid var(--border-color);
+            position: relative;
+            align-items: center;
+            gap: 12px;
+            z-index: 60;
+        }
+
+        .image-preview-wrapper {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #ff8c00;
+            flex-shrink: 0;
+        }
+
+        .image-preview-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .remove-image-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .image-options {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            flex-grow: 1;
+            flex-wrap: wrap;
+        }
+
+        .image-option-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            flex: 1;
+            min-width: 100px;
+            white-space: nowrap;
+        }
+
+        .image-option-btn.active {
+            background: #ff8c00;
+            border-color: #ff8c00;
+            color: white;
+            box-shadow: 0 0 10px rgba(255, 140, 0, 0.3);
+        }
+
+        @media (max-width: 480px) {
+            .image-preview-container {
+                padding: 6px 10px;
+                gap: 8px;
+            }
+
+            .image-preview-wrapper {
+                width: 50px;
+                height: 50px;
+            }
+
+            .image-option-btn {
+                padding: 6px 8px;
+                font-size: 10px;
+                min-width: 80px;
+            }
+        }
+
+        /* TAM EKRAN FOTOĞRAF GÖRÜNTÜLEYİCİ */
+        .photo-viewer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(15px);
+        }
+
+        .photo-viewer-header {
+            position: absolute;
+            top: env(safe-area-inset-top, 20px);
+            left: 0;
+            width: 100%;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .viewer-back-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .photo-viewer-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .photo-viewer-content img {
+            max-width: 100%;
+            max-height: 90vh;
+            border-radius: 8px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Mesaj Yazma Alanı */
+        .input-area {
+            padding: 20px 30px;
+            background: rgba(15, 20, 15, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--accent-tactical);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 50;
+            position: relative;
+        }
+
+        .input-area::after {
+            content: "READY_FOR_INPUT >_";
+            position: absolute;
+            top: -15px;
+            left: 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 7px;
+            color: var(--accent-green);
+            opacity: 0.8;
+        }
+
+        .input-wrapper {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            padding: 5px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-tactical);
+            box-shadow: inset 0 0 15px rgba(227, 10, 23, 0.1);
+        }
+
+        #messageInput {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 10px 0;
+            outline: none;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .input-actions button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 8px;
+            transition: all 0.2s;
+        }
+
+        .input-actions button:hover {
+            color: var(--accent-tactical);
+            transform: scale(1.1);
+        }
+
+        .send-btn {
+            background: var(--accent-tactical) !important;
+            color: white !important;
+            width: 45px;
+            height: 45px;
+            border-radius: 4px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px rgba(227, 10, 23, 0.4);
+            clip-path: polygon(0 0, 100% 0, 100% 75%, 75% 100%, 0 100%);
+            transition: transform 0.2s;
+            margin-left: 5px;
+            flex-shrink: 0;
+        }
+
+        /* ----- DYNAMIC BOTTOM NAV ----- */
+        .content-wrapper {
+            display: none;
+            flex-grow: 1;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 65px;
+            background: rgba(10, 12, 10, 0.98);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-top: 1px solid rgba(227, 10, 23, 0.4);
+            box-shadow: 0 -5px 25px rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            padding: 10px;
+        }
+
+        .nav-item:hover {
+            transform: scale(1.1);
+        }
+
+        /* Haki Renk Tanımı */
+        .nav-item {
+            color: var(--accent-green) !important;
+            filter: drop-shadow(0 0 5px rgba(74, 99, 74, 0.5));
+        }
+
+        .nav-item.active {
+            color: #fff !important;
+            filter: drop-shadow(0 0 12px var(--accent-green)) !important;
+            transform: translateY(-5px) scale(1.1);
+        }
+
+        .nav-item svg {
+            stroke: var(--accent-green);
+        }
+
+        .nav-item.active svg {
+            stroke: #fff !important;
+        }
+
+        /* Telsiz Frekans Animasyonu */
+        @keyframes frequencyWave {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.08);
+                opacity: 0.9;
+                filter: drop-shadow(0 0 8px var(--accent-green));
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .frequency-anim {
+            animation: frequencyWave 2s infinite ease-in-out;
+        }
+
+        .nav-center-tg {
+            color: var(--accent-green) !important;
+            filter: drop-shadow(0 0 10px rgba(74, 99, 74, 0.4));
+            transition: all 0.3s ease;
+        }
+
+        .nav-center-tg.active {
+            color: #fff !important;
+            filter: drop-shadow(0 0 15px var(--accent-green)) !important;
+        }
+
+        .nav-center-tg svg {
+            width: 42px;
+            height: 42px;
+        }
+
+        @keyframes rainbowGlow {
+            0% {
+                color: #ff8c00;
+                filter: drop-shadow(0 0 10px #ff8c00) drop-shadow(0 0 30px rgba(255, 140, 0, 0.4));
+            }
+
+            25% {
+                color: #ff00ff;
+                filter: drop-shadow(0 0 10px #ff00ff) drop-shadow(0 0 30px rgba(255, 0, 255, 0.4));
+            }
+
+            50% {
+                color: #00ffff;
+                filter: drop-shadow(0 0 10px #00ffff) drop-shadow(0 0 30px rgba(0, 255, 255, 0.4));
+            }
+
+            75% {
+                color: #00ff00;
+                filter: drop-shadow(0 0 10px #00ff00) drop-shadow(0 0 30px rgba(0, 255, 0, 0.4));
+            }
+
+            100% {
+                color: #ff8c00;
+                filter: drop-shadow(0 0 10px #ff8c00) drop-shadow(0 0 30px rgba(255, 140, 0, 0.4));
+            }
+        }
+
+        .nav-center-tg:hover {
+            transform: scale(1.2);
+        }
+
+        /* GOLD ADMIN & TICK STYLES - PREMİUM VERSION */
+        .gold-admin-name {
+            background: linear-gradient(to right, #FFD700, #FFFACD, #FFD700);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800 !important;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .gold-tick {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin-left: 6px;
+            vertical-align: middle;
+            position: relative;
+            top: -1px;
+            transition: transform 0.3s;
+        }
+
+        .gold-tick img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 5px rgba(255, 215, 0, 0.5));
+        }
+
+        /* Altın Tik Aura Efekti */
+        .gold-tick::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: rgba(255, 215, 0, 0.15);
+            filter: blur(5px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: auraPulse 2.5s infinite;
+        }
+
+        @keyframes premiumGoldGlow {
+
+            0%,
+            100% {
+                transform: scale(1) rotate(0deg);
+                filter: brightness(1) contrast(1.1);
+            }
+
+            50% {
+                transform: scale(1.15) rotate(5deg);
+                filter: brightness(1.3) contrast(1.3);
+            }
+        }
+
+        @keyframes auraPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.4;
+            }
+
+            50% {
+                transform: scale(1.8);
+                opacity: 0;
+            }
+        }
+
+        /* Sabit Parlayan Turuncu İkon (Sağ - Opsiyonel eklendi) */
+        .nav-right-profile {
+            color: #ff8c00;
+            filter: drop-shadow(0 0 8px rgba(255, 140, 0, 0.8));
+        }
+
+        /* ----- RESPONSIVE (Mobil Uyum) ----- */
+        .back-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            padding: 8px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                transition: opacity 0.3s ease, filter 0.3s ease, transform 0.3s ease;
+            }
+
+            /* Sidebar çıkış/giriş efekti */
+            body:not(.chat-active) .sidebar {
+                animation: sidebarFadeIn 0.3s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+            }
+
+            @keyframes sidebarFadeIn {
+                from {
+                    opacity: 0;
+                    filter: blur(10px);
+                    transform: scale(0.98);
+                }
+
+                to {
+                    opacity: 1;
+                    filter: blur(0);
+                    transform: scale(1);
+                }
+            }
+
+            .main-chat {
+                display: flex !important;
+                /* Her zaman flex olsun, transformla yöneteceğiz */
+                width: 100%;
+                position: absolute;
+                top: 0;
+                left: 100%;
+                /* Ekranın sağında başla */
+                height: 100%;
+                z-index: 20;
+                background-color: var(--bg-base);
+                background-image:
+                    radial-gradient(circle at center, rgba(30, 36, 24, 0.02), rgba(15, 20, 15, 0.8)),
+                    linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4));
+                background-size: cover;
+                background-position: center;
+                background-attachment: fixed;
+                transition: transform 0.4s cubic-bezier(0.1, 0.7, 0.1, 1), filter 0.4s ease, opacity 0.4s ease;
+                opacity: 0;
+                filter: blur(20px);
+                pointer-events: none;
+                transform: scale(0.95);
+                /* Bilgisayardaki başlangıç derinliği */
+            }
+
+            /* --- SOHBET GİRİŞ / ÇIKIŞ EFEKT FARKI --- */
+            body.chat-active .main-chat {
+                transform: translateX(-100%) scale(1);
+                /* Sağa kayarken ekrana oturur */
+                opacity: 1;
+                filter: blur(0);
+                pointer-events: auto;
+                background: transparent !important;
+                height: 100dvh !important;
+            }
+
+            body.chat-active .sidebar {
+                display: none !important;
+            }
+
+            /* Sohbetten ÇIKARKEN Sidebar'a uygulanan efekt */
+            body:not(.chat-active) .sidebar {
+                animation: sidebarFadeIn 0.4s cubic-bezier(0.1, 0.7, 0.1, 1) forwards;
+            }
+
+            @keyframes sidebarFadeIn {
+                from {
+                    opacity: 0;
+                    filter: blur(15px);
+                    transform: scale(1.05);
+                    /* Odaklı (zoom) giriş */
+                }
+
+                to {
+                    opacity: 1;
+                    filter: blur(0);
+                    transform: scale(1);
+                }
+            }
+
+            body.chat-active .bottom-nav {
+                display: none !important;
+                /* Sohbet içindeyken alt barı gizle */
+            }
+
+            .back-btn {
+                display: block;
+            }
+
+            /* Mesaj Yazma Alanı Mobil Ayarı */
+            .input-area {
+                padding: 10px 15px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+                /* Safe area eklendi, boşluklar optimize edildi */
+                background: rgba(15, 20, 15, 0.9) !important;
+                /* Arka plan daha okunaklı */
+                backdrop-filter: blur(20px) !important;
+            }
+
+            .input-wrapper {
+                padding: 5px 12px !important;
+            }
+
+            .chat-header {
+                padding: 0 15px !important;
+                height: 70px !important;
+            }
+
+            .messages-container {
+                padding: 15px !important;
+            }
+
+            .message {
+                max-width: 85% !important;
+                /* Mesaj balonlarını mobilde biraz daha genişletelim */
+                animation-duration: 0.4s !important;
+                /* Animasyon hızını mobilde de koru */
+            }
+
+            /* İnput içine sığdırma ayarları */
+            .input-wrapper {
+                padding: 4px 8px !important;
+                gap: 2px !important;
+            }
+
+            .input-wrapper input {
+                font-size: 16px !important;
+                /* Zoom engellemek için min 16px kalmalı */
+                padding: 5px !important;
+                min-width: 0;
+                /* Küçülmeye izin ver */
+            }
+
+            .input-btn svg {
+                width: 18px !important;
+                height: 18px !important;
+            }
+
+            .send-btn {
+                width: 28px !important;
+                height: 28px !important;
+                margin-left: 2px !important;
+            }
+
+            .send-btn svg {
+                width: 14px !important;
+                height: 14px !important;
+            }
+
+            /* Arama kutusunu mobilde sığdır */
+            .sidebar-header h1 {
+                font-size: 17px !important;
+            }
+
+            .search-wrapper {
+                max-width: 170px !important;
+                padding: 4px 10px !important;
+            }
+
+            .search-wrapper input {
+                font-size: 12px !important;
+            }
+        }
+
+        /* ----- SEARCH PAGE (NEW) ----- */
+        .search-page-wrapper {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-base);
+            z-index: 1000;
+            flex-direction: column;
+            padding: 15px;
+            /* Padding azaltıldı taşma engellendi */
+        }
+
+        /* Genel Sayfa Geçiş Animasyonu (Masaüstü/Diğer sekmeler için) */
+        .page-animate {
+            animation: pageBlurEnter 0.4s cubic-bezier(0.1, 0.7, 0.1, 1) forwards !important;
+        }
+
+        @keyframes pageBlurEnter {
+            from {
+                opacity: 0;
+                filter: blur(15px);
+                transform: translateY(10px) scale(0.98);
+            }
+
+            to {
+                opacity: 1;
+                filter: blur(0);
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Mobil Sohbet Özel Giriş Animasyonu (X-Ekseni Çakışmasını Önler) */
+        @media (max-width: 768px) {
+            body.chat-active .main-chat.page-animate {
+                animation: mobileChatEnter 0.4s cubic-bezier(0.1, 0.7, 0.1, 1) forwards !important;
+            }
+
+            @keyframes mobileChatEnter {
+                from {
+                    opacity: 0;
+                    filter: blur(20px);
+                    transform: translateX(0%) scale(0.95);
+                    /* Başlangıçta sağda ve küçük */
+                }
+
+                to {
+                    opacity: 1;
+                    filter: blur(0);
+                    transform: translateX(-100%) scale(1);
+                    /* Sola kayıp tam oturur */
+                }
+            }
+        }
+
+        .search-page-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .search-page-input-container {
+            width: 100%;
+            /* Tam genişlik kilitlendi */
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 140, 0, 0.3);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            padding: 8px 10px 8px 15px;
+            /* Padding ayarlandı */
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.05);
+            box-sizing: border-box;
+            /* Taşmayı önleyen kritik ayar */
+        }
+
+        .search-page-input-container input {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 16px;
+            outline: none;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            /* Arama kutusu bold */
+        }
+
+        .search-page-close {
+            background: rgba(255, 140, 0, 0.15);
+            border: none;
+            color: #ff8c00;
+            padding: 8px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            white-space: nowrap;
+            margin-left: 10px;
+            margin-right: 8px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .search-back-btn {
+            background: none;
+            border: none;
+            color: #ff8c00;
+            cursor: pointer;
+            padding: 5px;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s;
+        }
+
+        .search-back-btn:hover {
+            opacity: 0.7;
+        }
+
+        .search-results-title {
+            color: var(--text-muted);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            padding-left: 10px;
+        }
+
+        /* ----- INFORMATION PAGE (TAB) ----- */
+        .info-page-wrapper {
+            display: none;
+            flex-grow: 1;
+            width: 100%;
+            max-width: 100vw;
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 30px;
+        }
+
+        .info-modal-content {
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .info-modal-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--accent-tactical);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-align: left;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .info-modal-title svg {
+            color: var(--accent-tactical);
+            filter: drop-shadow(0 0 10px rgba(227, 10, 23, 0.6));
+            width: 32px;
+            height: 32px;
+        }
+
+        .info-modal-body p {
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            line-height: 1.6;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 20px;
+            text-align: left;
+            border-left: 2px solid var(--accent-tactical);
+            padding-left: 15px;
+        }
+
+        .kali-badge {
+            margin-top: 40px;
+            background: rgba(227, 10, 23, 0.1);
+            border: 1px solid rgba(227, 10, 23, 0.3);
+            border-radius: 4px;
+            padding: 15px 20px;
+            text-align: center;
+            box-shadow: inset 0 0 20px rgba(227, 10, 23, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+            clip-path: polygon(0 0, 95% 0, 100% 30%, 100% 100%, 5% 100%, 0 70%);
+        }
+
+        .kali-badge-text {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 16px;
+            color: var(--accent-tactical);
+            letter-spacing: 4px;
+            text-shadow: 0 0 15px rgba(227, 10, 23, 0.5);
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
+        /* Mobil Zoom Engelleme (İnputlara basınca yakınlaşmasın diye min 16px) */
+        @media (max-width: 768px) {
+
+            input,
+            select,
+            textarea {
+                font-size: 16px !important;
+            }
+
+            /* Mesaj Yazma Alanı - ATOMİK KOMPAKT */
+            .input-area {
+                padding: 1px 5px !important;
+            }
+
+            .input-wrapper {
+                padding: 0px 5px !important;
+                min-height: 24px !important;
+                /* Maksimum incelik */
+            }
+
+            .input-wrapper input {
+                padding: 2px 5px !important;
+                font-size: 16px !important;
+                /* Zoom kilit */
+            }
+
+            .input-btn svg {
+                width: 12px !important;
+                height: 12px !important;
+            }
+
+            /* Başlık Alanı - ATOMİK KOMPAKT */
+            .chat-header {
+                padding: 2px 8px !important;
+                min-height: 30px !important;
+            }
+
+            .chat-header-user img {
+                width: 20px !important;
+                height: 20px !important;
+            }
+
+            .chat-header-info h2 {
+                font-size: 12px !important;
+            }
+
+            .chat-header-actions button {
+                width: 22px !important;
+                height: 22px !important;
+            }
+
+            /* Mesajlar - EKSTRA DPI (++2 Mesaj Garantili) */
+            .bubble {
+                padding: 4px 8px !important;
+                /* İyice daraldı */
+                font-size: 10.5px !important;
+                /* Bir tık daha küçük */
+                max-width: 95% !important;
+                line-height: 1.2 !important;
+            }
+
+            .messages-container {
+                padding: 2px 6px 2px !important;
+                /* Üst/alt/yan boşluklar bitti */
+                gap: 2px !important;
+                /* Mesajlar birbirine girdi */
+            }
+
+            .msg-time {
+                font-size: 8px !important;
+                margin-top: 0px !important;
+                opacity: 0.7;
+            }
+
+            /* --- BİLGİ SAYFASI MOBİL UYUMLULUK --- */
+            .info-page-wrapper {
+                padding: 10px 8px !important;
+                /* Yatay taşma engellendi, yan boşluklar minimuma çekildi */
+                justify-content: flex-start !important;
+                overflow-x: hidden !important;
+            }
+
+            .info-modal-title {
+                font-size: 18px !important;
+                /* Küçültüldü */
+                margin-bottom: 5px !important;
+                /* Boşluk iyice daraltıldı */
+                text-align: left;
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            .info-modal-title div img {
+                height: 30px !important;
+                /* Logolar küçültüldü */
+            }
+
+            .info-modal-body p {
+                font-size: 13px !important;
+                /* Küçültüldü */
+                line-height: 1.3 !important;
+                margin-bottom: 6px !important;
+            }
+
+            .product-credits {
+                margin-top: 10px !important;
+                font-size: 9px !important;
+            }
+
+            .kali-badge {
+                padding: 8px !important;
+            }
+
+            .kali-badge {
+                margin-top: 10px !important;
+                /* Üst boşluk azaltıldı */
+                padding: 10px 10px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                align-self: center !important;
+                text-align: center !important;
+                border-radius: 8px !important;
+            }
+
+            .kali-badge-text {
+                font-size: 14.5px !important;
+                /* Hafif ayar */
+                letter-spacing: 1px !important;
+                white-space: nowrap !important;
+                line-height: 1 !important;
+                text-shadow: 0 0 10px rgba(255, 140, 0, 0.5) !important;
+            }
+
+            .product-credits {
+                margin-top: 8px !important;
+                /* Üst boşluk azaltıldı */
+                font-size: 9.5px !important;
+                /* İstediğin gibi bi tık büyütüldü */
+                width: 100% !important;
+                display: flex !important;
+                justify-content: space-between !important;
+                letter-spacing: 0.3px !important;
+            }
+        }
+
+        /* ----- TÜRK ASKERİ HAREKAT MERKEZİ ----- */
+        .auth-page-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1e2418;
+            /* TSK Haki */
+            background-image:
+                radial-gradient(circle at center, rgba(30, 36, 24, 0.3), rgba(15, 20, 15, 0.95)),
+                url("https://i.hizliresim.com/azzykab.jpg");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Dev Ay Yıldız Arka Plan */
+        .auth-page-wrapper::before {
+            content: "☾✶";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 350px;
+            color: rgba(255, 255, 255, 0.035);
+            font-family: 'Outfit', sans-serif;
+            pointer-events: none;
+            z-index: 1;
+            letter-spacing: -20px;
+        }
+
+        /* Termal Tarama Çizgileri */
+        .auth-page-wrapper::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(227, 10, 23, 0.02) 50%, transparent 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: rgba(20, 30, 20, 0.4);
+            backdrop-filter: blur(8px) saturate(150%);
+            -webkit-backdrop-filter: blur(8px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 4px;
+            padding: 45px 35px;
+            text-align: center;
+            box-shadow:
+                0 25px 50px rgba(0, 0, 0, 0.5),
+                inset 0 0 20px rgba(255, 255, 255, 0.05),
+                0 0 15px rgba(227, 10, 23, 0.15);
+            /* Red combat glow */
+            position: relative;
+            z-index: 5;
+            clip-path: polygon(5% 0, 95% 0, 100% 5%, 100% 95%, 95% 100%, 5% 100%, 0 95%, 0 5%);
+        }
+
+        .auth-container::before {
+            content: "MİLLİ MUHABERE SİSTEMİ v8.2 | GÜVENLİ ERİŞİM";
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px;
+            color: #5d6d5d;
+            letter-spacing: 2px;
+            width: 100%;
+            z-index: 10;
+        }
+
+        /* Amblem Katmanı - Soldurulmuş ve Gri Işıklı */
+        .auth-container::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url("https://i.hizliresim.com/m72pp2r.png");
+            background-repeat: no-repeat;
+            background-position: center 65%;
+            background-size: 270px auto;
+            opacity: 0.15;
+            /* Sönükleştirilme */
+            filter: grayscale(0.5) drop-shadow(0 0 20px rgba(150, 150, 150, 0.4));
+            /* Gri ışık saçma */
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .auth-logo {
+            margin-bottom: 25px;
+            color: #e30a17;
+            /* Türk Kırmızısı */
+            filter: drop-shadow(0 0 15px rgba(227, 10, 23, 0.6));
+        }
+
+        .auth-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            color: #ffffff;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .auth-subtitle {
+            color: #e30a17;
+            /* Red */
+            font-size: 12px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 800;
+        }
+
+        .auth-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #3d4d3d;
+            border-radius: 4px;
+            padding: 4px;
+            margin-bottom: 25px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 2px;
+            color: #5d6d5d;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+
+        .auth-tab.active {
+            background: rgba(227, 10, 23, 0.1);
+            color: #e30a17;
+            border-bottom: 2px solid #e30a17;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .auth-input {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #3d4d3d;
+            border-radius: 4px;
+            padding: 14px 15px;
+            color: #ffffff;
+            outline: none;
+            transition: all 0.3s;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+        }
+
+        .auth-input::placeholder {
+            color: rgba(93, 109, 93, 0.6);
+            text-transform: uppercase;
+            font-size: 11px;
+        }
+
+        .auth-input:focus {
+            border-color: #e30a17;
+            background: rgba(227, 10, 23, 0.05);
+            box-shadow: 0 0 15px rgba(227, 10, 23, 0.15);
+        }
+
+        .auth-btn {
+            background: linear-gradient(135deg, #e30a17 0%, #b30812 100%);
+            color: #ffffff;
+            border: none;
+            padding: 18px;
+            font-weight: 900;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+            box-shadow:
+                0 5px 15px rgba(0, 0, 0, 0.4),
+                0 0 20px rgba(227, 10, 23, 0.3);
+            border-left: 5px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .auth-btn:hover {
+            background: linear-gradient(135deg, #ff1a1a 0%, #e30a17 100%);
+            transform: scale(1.03);
+            box-shadow: 0 0 40px rgba(227, 10, 23, 0.5);
+            letter-spacing: 5px;
+        }
+
+        .auth-btn:active {
+            transform: scale(0.97);
+            background: #900;
+            clip-path: polygon(0 0, 90% 0, 100% 30%, 100% 100%, 10% 100%, 0 70%);
+        }
+
+        .auth-btn::before {
+            content: "MİLLİ SAVUNMA BAKANLIĞI";
+            position: absolute;
+            top: 3px;
+            right: 20px;
+            font-size: 6.5px;
+            opacity: 0.7;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        /* Remember Me Styles */
+        .remember-me-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: -5px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            user-select: none;
+            justify-content: flex-start;
+            padding-left: 5px;
+        }
+
+        .remember-checkbox {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #2d3d2d;
+            border-radius: 2px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .remember-checkbox:checked {
+            border-color: #e30a17;
+            background: #e30a17;
+        }
+
+        .remember-checkbox:checked::after {
+            content: '✓';
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .remember-text {
+            color: #5d6d5d;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .auth-error-msg {
+            color: #ff4444;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            height: 18px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        /* Fixed height for all containers on mobile to avoid scroll */
+        @media (max-width: 480px) {
+            .bottom-nav {
+                height: 50px !important;
+            }
+
+            .nav-item {
+                padding: 5px !important;
+            }
+
+            .nav-center-tg svg {
+                width: 38px !important;
+                height: 38px !important;
+            }
+        }
+
+        .auth-error-msg.show {
+            opacity: 1;
+        }
+
+        /* --- MILITARY TACTICAL RADAR LOADER --- */
+        .loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(30, 36, 24, 0.9), rgba(10, 15, 10, 1));
+            backdrop-filter: blur(15px);
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            color: #e30a17;
+        }
+
+        .tactical-loader {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin-bottom: 40px;
+            border: 2px solid rgba(227, 10, 23, 0.2);
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 0 0 30px rgba(227, 10, 23, 0.1);
+        }
+
+        .radar-circle {
+            position: absolute;
+            inset: 15px;
+            border: 1px solid rgba(227, 10, 23, 0.1);
+            border-radius: 50%;
+        }
+
+        .radar-circle::before {
+            content: "";
+            position: absolute;
+            inset: 20px;
+            border: 1px solid rgba(227, 10, 23, 0.05);
+            border-radius: 50%;
+        }
+
+        .radar-sweep {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 50%;
+            height: 50%;
+            background: conic-gradient(from 0deg, rgba(227, 10, 23, 0.4), transparent 60%);
+            transform-origin: top left;
+            border-radius: 100% 0 0 0;
+            animation: radarRotate 2s linear infinite;
+        }
+
+        .radar-crosshair-v {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 1px;
+            height: 100%;
+            background: rgba(227, 10, 23, 0.2);
+        }
+
+        .radar-crosshair-h {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: rgba(227, 10, 23, 0.2);
+        }
+
+        .radar-dot {
+            position: absolute;
+            top: 30%;
+            left: 70%;
+            width: 4px;
+            height: 4px;
+            background: #e30a17;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #e30a17;
+            animation: targetPulse 1.5s infinite;
+        }
+
+        .loader-status {
+            text-align: center;
+            width: 100%;
+        }
+
+        .status-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            animation: textFlicker 2s infinite;
+        }
+
+        .status-details {
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            color: #4a634a;
+            /* Army Green */
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+        }
+
+        .status-log {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.7);
+            padding: 5px 15px;
+            border-bottom: 1px solid rgba(227, 10, 23, 0.3);
+            display: inline-block;
+            min-width: 200px;
+        }
+
+        @keyframes radarRotate {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes targetPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.5);
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes textFlicker {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            95% {
+                opacity: 1;
+            }
+
+            96% {
+                opacity: 0.7;
+            }
+
+            97% {
+                opacity: 1;
+            }
+
+            98% {
+                opacity: 0.8;
+            }
+
+            99% {
+                opacity: 1;
+            }
+        }
+
+
+        .product-credits {
+            margin-top: 15px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 11px;
+            color: #8e8e93;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            opacity: 0.6;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        .product-credits span {
+            /* Ayırıcı artık yok, spanlar içeriği tutuyor */
+            display: inline-block;
+        }
+
+        /* Ejderha ve Koyu Portakal Ruhu (Statik + Blurlu Çıkış) */
+        .info-spirit-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            max-width: 600px;
+            height: 600px;
+            z-index: -1;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Sabit Duran Beyaz Ejderha (Tamamen Sabit) */
+        .info-dragon-static {
+            width: 85%;
+            max-width: 450px;
+            height: auto;
+            opacity: 0.1;
+            filter: brightness(1);
+            position: absolute;
+            /* Animasyon kaldırıldı, sabit duruyor */
+        }
+
+        /* İçinden Çıkan Metalik Gri Ruh (Net Başlar, Toz Gibi Dağılır) */
+        .info-spirit-animated {
+            width: 85%;
+            max-width: 450px;
+            height: 100%;
+            max-height: 450px;
+            position: absolute;
+            opacity: 0;
+            /* Metalik Gri Gradyan */
+            background: linear-gradient(135deg, #707070 0%, #e0e0e0 50%, #707070 100%);
+            -webkit-mask: url('https://i.hizliresim.com/mq38puc.png') no-repeat center / contain;
+            mask: url('https://i.hizliresim.com/mq38puc.png') no-repeat center / contain;
+            animation: dragonSharpToDust 3.5s ease-out infinite;
+        }
+
+        /* Tarama Çizgisi */
+        .info-scanline {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 120, 0, 0.7), transparent);
+            position: absolute;
+            top: 0;
+            opacity: 0;
+            animation: hackerScan 3.5s linear infinite;
+        }
+
+        @keyframes dragonSharpToDust {
+            0% {
+                transform: scale(0.95);
+                opacity: 0;
+                filter: blur(0px) brightness(1.1);
+                /* Parlaklık kısıldı */
+            }
+
+            10% {
+                opacity: 1;
+                filter: blur(0px) brightness(1);
+                transform: scale(1);
+                /* İlk çıkış anı net */
+            }
+
+            18% {
+                opacity: 1;
+                filter: blur(0px) brightness(1);
+                transform: scale(1.02);
+                /* 0.5sn civarı net duruş */
+            }
+
+            40% {
+                opacity: 0.6;
+                filter: blur(20px) brightness(0.9);
+                transform: scale(1.3);
+                /* Hızlı dağılma başlangıcı */
+            }
+
+            80%,
+            100% {
+                transform: scale(1.8);
+                /* Büyüme kısıldı */
+                opacity: 0;
+                filter: blur(100px);
+                /* Toz bulutu */
+            }
+        }
+
+        @keyframes hackerScan {
+            0% {
+                top: 15%;
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                top: 85%;
+                opacity: 0;
+            }
+        }
+
+        /* Mobil için kusursuz uyum */
+        @media (max-width: 480px) {
+            .info-spirit-container {
+                width: 100vw;
+                height: 100vh;
+                max-width: none;
+                max-height: none;
+            }
+
+            .info-dragon-static,
+            .info-spirit-animated {
+                width: 85%;
+            }
+        }
+
+        /* ----- PROFILE PAGE (TAB) ----- */
+        .profile-page-wrapper {
+            display: none;
+            flex-grow: 1;
+            width: 100%;
+            max-width: 100vw;
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 60px 20px 100px;
+            background: transparent;
+        }
+
+        .profile-container {
+            width: 100%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px 30px;
+            text-align: left;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.4s ease forwards;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .profile-avatar-container {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            margin: 0 0 0 0;
+            flex-shrink: 0;
+        }
+
+        .profile-avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #ff8c00;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .edit-avatar-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            cursor: pointer;
+            transition: opacity 0.3s;
+            color: white;
+        }
+
+        .is-editing .edit-avatar-overlay {
+            opacity: 1;
+        }
+
+        .profile-name {
+            font-family: 'Outfit', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 10px;
+            outline: none;
+        }
+
+        .profile-bio {
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 25px;
+            padding: 0;
+            outline: none;
+            word-wrap: break-word;
+            text-align: left;
+        }
+
+        .profile-edit-btn {
+            background: linear-gradient(135deg, #ff8c00 0%, #ff4500 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 14px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 69, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .profile-edit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 69, 0, 0.5);
+        }
+
+        .profile-edit-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Secondary Button (Security) */
+        .profile-secondary-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: #ff8c00;
+            border: 1px solid rgba(255, 140, 0, 0.3);
+            padding: 12px 30px;
+            border-radius: 14px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 15px;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .profile-secondary-btn:hover {
+            background: rgba(255, 140, 0, 0.1);
+            border-color: #ff8c00;
+            box-shadow: 0 0 15px rgba(255, 140, 0, 0.2);
+        }
+
+        .security-panel {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: left;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .security-title {
+            color: #ff8c00;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Logout Button */
+        .logout-btn-wrapper {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+        }
+
+        .logout-btn {
+            background: rgba(255, 51, 51, 0.1);
+            border: 1px solid rgba(255, 51, 51, 0.3);
+            color: #ff3333;
+            padding: 8px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .logout-btn:hover {
+            background: #ff3333;
+            color: white;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.4);
+        }
+
+        /* Logout Modal */
+        .confirm-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 5000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .confirm-modal {
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 320px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 1);
+            animation: modalScaleUp 0.3s ease;
+        }
+
+        @keyframes modalScaleUp {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .confirm-modal-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .confirm-modal-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .confirm-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .confirm-btn-approve {
+            background: #ff3333;
+            color: white;
+        }
+
+        .confirm-btn-cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .confirm-btn:active {
+            transform: scale(0.95);
+        }
+
+        .password-status {
+            font-size: 12px;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .status-success {
+            color: #00ff66;
+        }
+
+        .status-error {
+            color: #ff3333;
+        }
+
+        .edit-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 140, 0, 0.3);
+            border-radius: 10px;
+            color: white;
+            padding: 8px 15px;
+            width: 100%;
+            margin-bottom: 15px;
+            font-family: inherit;
+            font-size: inherit;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        .edit-input:focus {
+            border-color: #ff8c00;
+            outline: none;
+        }
+
+        textarea.edit-input {
+            resize: none;
+            min-height: 80px;
+            text-align: left;
+        }
+
+        /* HUD Animasyonları ve Askeri Detaylar */
+        .page-animate {
+            animation: tacticalFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes tacticalFadeIn {
+            from {
+                opacity: 0;
+                filter: blur(10px) brightness(2);
+            }
+
+            to {
+                opacity: 1;
+                filter: blur(0) brightness(1);
+            }
+        }
+
+        /* Şifre Güncelleme Modalı (Kutucuk) */
+        .security-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 320px;
+            background: rgba(15, 20, 15, 0.98) !important;
+            padding: 25px;
+            border-radius: 4px;
+            border: 2px solid var(--accent-tactical);
+            z-index: 2000;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(20px);
+            animation: tacticalFadeIn 0.3s ease;
+        }
+
+        /* Mobil */
+        /* Mobil Uyumluluk Güncellemesi */
+        @media (max-width: 768px) {
+            .content-wrapper {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100% !important;
+                height: auto !important;
+                order: 1 !important;
+                /* Mesaj listesi mobilde yine üstte veya navigasyona göre */
+                border-left: none;
+                border-bottom: 1px solid var(--border-tactical);
+                box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            }
+
+            .main-chat {
+                order: 2 !important;
+                height: 100dvh !important;
+                background: transparent !important;
+            }
+
+            .auth-container {
+                width: 92%;
+                padding: 15px 15px !important;
+                max-width: 360px;
+                margin: auto;
+                border-width: 1px !important;
+            }
+
+            .auth-page-wrapper {
+                overflow-y: auto !important;
+                padding: 10px 0 !important;
+                align-items: center;
+                background-attachment: scroll !important;
+            }
+
+            .auth-logo {
+                margin-bottom: 10px !important;
+            }
+
+            .auth-logo img {
+                width: 60px !important;
+            }
+
+            .auth-title {
+                font-size: 18px !important;
+                margin-bottom: 2px !important;
+            }
+
+            .auth-subtitle {
+                font-size: 8px !important;
+                margin-bottom: 12px !important;
+                letter-spacing: 1.5px !important;
+            }
+
+            .auth-tabs {
+                margin-bottom: 15px !important;
+                padding: 2px !important;
+            }
+
+            .auth-tab {
+                padding: 8px !important;
+                font-size: 10px !important;
+            }
+
+            .auth-form {
+                gap: 8px !important;
+            }
+
+            .auth-input {
+                padding: 10px !important;
+                font-size: 13px !important;
+            }
+
+            .auth-btn {
+                padding: 12px !important;
+                font-size: 12px !important;
+                letter-spacing: 2px !important;
+                margin-top: 5px !important;
+            }
+
+            .profile-container {
+                width: 100% !important;
+                margin: 0 !important;
+                border-radius: 0;
+                border: none;
+                background: rgba(0, 0, 0, 0.5);
+            }
+
+            .security-panel {
+                width: 90%;
+            }
+
+            /* Yuvarlak Kırpma Özel Stili */
+            .cropper-view-box,
+            .cropper-face {
+                border-radius: 50%;
+            }
+        }
+
+        .crop-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(15px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .crop-container {
+            background: #0a0a0a;
+            width: 100%;
+            max-width: 450px;
+            border: 1px solid rgba(227, 10, 23, 0.3);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .crop-header {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .crop-content {
+            aspect-ratio: 1;
+            background: #111;
+            position: relative;
+            max-height: 70vh;
+        }
+
+        .crop-footer {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .crop-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            text-transform: uppercase;
+        }
+
+        .crop-btn-cancel {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .crop-btn-confirm {
+            background: var(--accent-tactical);
+            color: #fff;
+        }
+
+        /* Cropper CSS Override */
+        .cropper-view-box,
+        .cropper-face {
+            border-radius: 50%;
+        }
+
+        @media (max-width: 480px) {
+            .profile-page-wrapper {
+                padding: 0 0 70px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- BACKGROUND EFFECTS -->
+    <div class="bg-map"></div>
+    <div class="bg-scan-circles">
+        <div class="bg-scan-circle"></div>
+        <div class="bg-scan-circle"></div>
+        <div class="bg-scan-circle"></div>
+        <div class="bg-scan-circle"></div>
+    </div>
+    <div class="bg-radar-sweep"></div>
+
+    <!-- TACTICAL LOADING OVERLAY -->
+    <div id="loaderOverlay" class="loader-overlay">
+        <div class="tactical-loader">
+            <div class="radar-circle"></div>
+            <div class="radar-sweep"></div>
+            <div class="radar-crosshair-v"></div>
+            <div class="radar-crosshair-h"></div>
+            <div class="radar-dot"></div>
+        </div>
+        <div class="loader-status">
+            <div class="status-title">SİSTEME ERİŞİM SAĞLANIYOR...</div>
+            <div class="status-details">Milli Muhabere Sistemi v8.2</div>
+            <div class="status-log" id="loaderLog">VERİ PAKETLERİ ÇÖZÜLÜYOR...</div>
+        </div>
+    </div>
+
+    <script>
+        // --- INSTANT AUTO-LOGIN & TAB CHECK (PRE-DOM-READY) ---
+        (function () {
+            const remembered = localStorage.getItem('elite_remembered_user');
+            const lastTab = localStorage.getItem('elite_active_tab') || 'chat';
+
+            if (remembered) {
+                const activeId = (lastTab === 'chat' ? 'chatWrapper' : lastTab + 'Wrapper');
+                // !important YOK, sadece başlangıçta render edilmesi için stil basıyoruz
+                document.write(`
+                    <style>
+                        #authWrapper { display: none; }
+                        #${activeId} { display: flex; }
+                        .bottom-nav { display: flex; }
+                    </style>
+                `);
+            }
+        })();
+    </script>
+
+    <!-- GİRİŞ/KAYIT EKRANI -->
+    <div class="auth-page-wrapper" id="authWrapper">
+        <div class="auth-container">
+            <div class="auth-logo">
+                <img src="https://i.hizliresim.com/3v40970.png" alt="Harekat Logosu"
+                    style="width: 100px; height: auto; filter: drop-shadow(0 0 15px rgba(227, 10, 23, 0.6));">
+            </div>
+            <div class="auth-title">MMS</div>
+            <div class="auth-subtitle">MİLLİ MUHABERE SİSTEMİ </div>
+
+
+            <!-- Giriş Formu -->
+            <div class="auth-form" id="loginForm">
+                <input type="text" class="auth-input" id="loginUsername" placeholder="[PERSONEL_ADI]"
+                    autocomplete="new-password" spellcheck="false">
+                <input type="password" class="auth-input" id="loginPassword" placeholder="[ERİŞİM_ANAHTARI]"
+                    autocomplete="new-password">
+
+                <div class="remember-me-container">
+                    <input type="checkbox" class="remember-checkbox" id="rememberMe">
+                    <label for="rememberMe" class="remember-text">OTURUMU SABİTLE</label>
+                </div>
+                <div id="loginError" class="auth-error-msg"></div>
+                <button class="auth-btn" id="loginBtn" onclick="handleLogin()">SİSTEME GİRİŞ YAP</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 1. SAYFA: SOHBET EKRANI -->
+    <div class="content-wrapper" id="chatWrapper">
+        <!-- SOL PANEL: SOHBETLER LISTESI -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>İletiler</h1>
+                <div class="search-wrapper" onclick="switchTab('search')">
+                    <input type="text" placeholder="PERSONEL ARA" readonly autocomplete="new-password">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+            </div>
+
+
+
+            <!-- Dikey Sohbet Listesi -->
+            <div class="chat-list" id="sidebarChatList">
+                <!-- Dinamik sohbet listesi buraya gelecek -->
+            </div>
+        </aside>
+
+        <!-- SAĞ PANEL: SOHBET EKRANI -->
+        <main class="main-chat no-chat-selected">
+
+            <!-- Üst Bilgi Barı -->
+            <header class="chat-header">
+                <div class="chat-header-user">
+                    <button class="back-btn" onclick="closeChat()">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+                    <img src="https://i.pravatar.cc/150?u=default" alt="Profil">
+                    <div class="chat-header-info">
+                        <h2></h2>
+                        <p></p>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <button title="Ara">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                            </path>
+                        </svg>
+                    </button>
+                    <button title="Görüntülü Ara">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                        </svg>
+                    </button>
+                    <button title="Detaylar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="1"></circle>
+                            <circle cx="12" cy="5" r="1"></circle>
+                            <circle cx="12" cy="19" r="1"></circle>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Mesajların Aktığı Yer -->
+            <div class="messages-container" id="chatMessages">
+                <!-- Mesajlar dinamik olarak buraya eklenecek -->
+            </div>
+
+            <!-- Görsel Önizleme Alanı -->
+            <div id="imagePreviewContainer" class="image-preview-container">
+                <div class="image-preview-wrapper">
+                    <img id="pendingImage" src="">
+                    <button class="remove-image-btn" onclick="clearPendingImage()">×</button>
+                </div>
+                <div class="image-options">
+                    <button id="optPermanent" class="image-option-btn active"
+                        onclick="setImageOption('permanent')">Kalıcı Mesaj</button>
+                    <button id="optOnce" class="image-option-btn" onclick="setImageOption('once')">Tek Seferlik
+                        (Snap)</button>
+                </div>
+            </div>
+
+            <!-- Yazı Yazma İnput Alanı -->
+            <div class="input-area">
+                <input type="file" id="imageInput" accept="image/*" style="display: none;"
+                    onchange="handleImageUpload(event)">
+                <div class="input-wrapper">
+                    <input type="text" id="messageInput" placeholder="Mesaj yaz..." autocomplete="new-password"
+                        spellcheck="false">
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <button class="input-btn" title="Fotoğraf Gönder"
+                            onclick="document.getElementById('imageInput').click()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48">
+                                </path>
+                            </svg>
+                        </button>
+                        <button class="send-btn" id="sendBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- FOTOĞRAF GÖRÜNTÜLEYİCİ -->
+    <div id="photoViewer" class="photo-viewer-overlay">
+        <div class="photo-viewer-header">
+            <button class="viewer-back-btn" onclick="closePhotoViewer()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                GERİ DÖN
+            </button>
+        </div>
+        <div class="photo-viewer-content">
+            <img id="viewerImage" src="">
+        </div>
+    </div>
+
+    <!-- 2. SAYFA: BİLGİ EKRANI (Güvenlik ve Gizlilik) -->
+    <div class="info-page-wrapper" id="infoWrapper">
+        <div class="info-modal-content">
+            <div class="info-modal-title" style="display: flex; align-items: center; gap: 15px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <img src="https://i.hizliresim.com/m72pp2r.png"
+                        style="height: 44px; width: auto; filter: drop-shadow(0 0 10px rgba(227,10,23,0.3));">
+                    <img src="https://i.hizliresim.com/78xw2kv.png"
+                        style="height: 44px; width: auto; filter: drop-shadow(0 0 10px rgba(227,10,23,0.3));">
+                </div>
+                Güvenlik ve Gizlilik Standartlarımız
+            </div>
+            <div class="info-modal-body">
+                <p>Veri gizliliği, kurumumuzun en temel yapı taşıdır. Platformumuzda paylaşılan tüm mesajlar uçtan uca
+                    şifrelenmekte; bu verilere hiçbir üçüncü şahıs erişememektedir.</p>
+                <p>Sistem altyapımız, ülkemizin en gelişmiş siber güvenlik protokolleri ve USOM tabanlı profesyonel
+                    denetimlerden geçirilerek en üst düzey savunma protokolleriyle korunmaktadır. Personeller arası
+                    görüşmeleriniz,
+                    sarsılmaz bir güvenlik mimarisiyle teminat altındadır.</p>
+            </div>
+            <div class="kali-badge" style="padding: 15px;">
+                <span class="kali-badge-text" style="font-size: 14px; letter-spacing: 3px;">SECURED BY. USOM</span>
+            </div>
+            <div class="product-credits">
+                <span>MSB PERSONEL İLETİŞİM.</span>
+                <span>USOM GÜVENLİK PROTOKOLLERİ.</span>
+            </div>
+            <!-- Siber Güvenlik Tarama Efekti -->
+            <div class="info-spirit-container"
+                style="display: flex; align-items: center; justify-content: center; opacity: 0.6;">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="var(--accent-tactical)"
+                    stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"
+                    style="filter: drop-shadow(0 0 10px rgba(227,10,23,0.5));">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="2" x2="12" y2="22"></line>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <circle cx="12" cy="12" r="4" stroke-dasharray="2 2"></circle>
+                </svg>
+                <div class="info-scanline"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. SAYFA: ARAMA EKRANI (TAM EKRAN) -->
+    <div class="search-page-wrapper" id="searchWrapper">
+        <div class="search-page-header">
+            <div class="search-page-input-container">
+                <button class="search-back-btn" onclick="switchTab('chat')">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <div
+                    style="display: flex; align-items: center; flex-grow: 1; background: rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 0 15px; margin-right: 10px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" style="color: #ff8c00;">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Kimi aramıştınız?" autofocus
+                        autocomplete="new-password" spellcheck="false"
+                        style="background: none; border: none; color: white; padding: 12px; width: 100%; outline: none; font-family: inherit;">
+                </div>
+                <button class="search-page-close" onclick="performSearch()">ARA</button>
+            </div>
+        </div>
+
+        <div class="search-results-title">Önerilen Kişiler</div>
+        <div class="chat-list" id="searchResults" style="padding: 0;">
+            <!-- Arama sonuçları buraya gelecek -->
+        </div>
+    </div>
+
+    <!-- 4. SAYFA: PROFİL EKRANI -->
+    <div class="profile-page-wrapper" id="profileWrapper">
+        <div class="profile-container" id="profileContainer">
+            <!-- 3 NOKTA MENÜ (Sağ Üst) -->
+            <div style="position: absolute; top: 15px; right: 15px; z-index: 100;">
+                <button id="profileMenuBtn" onclick="toggleProfileMenu()" style="
+                    background: rgba(255,255,255,0.05);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 50%;
+                    width: 36px;
+                    height: 36px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    color: rgba(255,255,255,0.7);
+                    transition: all 0.2s;
+                " onmouseover="this.style.background='rgba(255,255,255,0.1)'"
+                    onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="5" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="12" cy="19" r="2" />
+                    </svg>
+                </button>
+                <!-- Dropdown Menü -->
+                <div id="profileDropdown" style="
+                    display: none;
+                    position: absolute;
+                    top: 44px;
+                    right: 0;
+                    background: rgba(20,20,25,0.97);
+                    backdrop-filter: blur(20px);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 14px;
+                    padding: 8px;
+                    min-width: 200px;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+                    animation: fadeIn 0.15s ease;
+                    z-index: 200;
+                ">
+                    <button onclick="toggleProfileMenu(); toggleSecurityView();" style="
+                        width: 100%; background: none; border: none; color: #ff8c00;
+                        padding: 10px 14px; border-radius: 10px;
+                        font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 13px;
+                        cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px;
+                        transition: background 0.2s;
+                    " onmouseover="this.style.background='rgba(255,140,0,0.1)'"
+                        onmouseout="this.style.background='none'">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        Şifre ve Güvenlik
+                    </button>
+                    <div style="height: 1px; background: rgba(255,255,255,0.07); margin: 4px 8px;"></div>
+                    <button onclick="toggleProfileMenu(); showLogoutConfirm();" style="
+                        width: 100%; background: none; border: none; color: #ff3333;
+                        padding: 10px 14px; border-radius: 10px;
+                        font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 13px;
+                        cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px;
+                        transition: background 0.2s;
+                    " onmouseover="this.style.background='rgba(255,51,51,0.1)'"
+                        onmouseout="this.style.background='none'">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        Çıkış Yap
+                    </button>
+                </div>
+            </div>
+            <!-- Profil Alanı: Instagram Düzeni -->
+            <div style="display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px;">
+
+                <!-- ÜST SIRA: Avatar + Sağında Stats -->
+                <div style="display: flex; align-items: center; gap: 28px; width: 100%;">
+                    <!-- AVATAR -->
+                    <div class="profile-avatar-container">
+                        <img src="https://i.hizliresim.com/t5xvokj.jpg" alt="Profil Fotoğrafı" class="profile-avatar"
+                            id="userProfilePhoto">
+                        <div class="edit-avatar-overlay" onclick="triggerPhotoUpload()">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                                </path>
+                                <circle cx="12" cy="13" r="4"></circle>
+                            </svg>
+                            <input type="file" id="photoUpload" hidden accept="image/*" onchange="previewPhoto(this)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ALT: İsim ve Biyografi -->
+                <div id="profileDisplay" style="margin-top: 14px;">
+                    <h1 class="profile-name" id="displayUsername" style="font-size: 20px; margin-bottom: 4px;">
+                        Yükleniyor...</h1>
+                    <p class="profile-bio" id="displayBio" style="font-size: 13px; margin-bottom: 0;">Bağlantı
+                        kuruluyor...</p>
+                </div>
+
+                <!-- DÜZENLEME ALANI -->
+                <div id="profileEdit" class="hidden" style="margin-top: 10px; width: 100%;">
+                    <input type="text" class="edit-input" id="editUsername" placeholder="Kullanıcı Adı"
+                        autocomplete="new-password" spellcheck="false" style="margin-bottom: 8px;">
+                    <textarea class="edit-input" id="editBio" placeholder="Biyografi" autocomplete="new-password"
+                        spellcheck="false" style="min-height: 60px;"></textarea>
+                </div>
+            </div>
+
+            <!-- BUTONLAR - Taktiksel Stil -->
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px;">
+                <button class="auth-btn" id="editToggleBtn" onclick="toggleEditProfile()"
+                    style="padding: 12px 25px; font-size: 13px; width: auto; margin-top: 5px;">PROFİLİ DÜZENLE</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ŞİFRE GÜNCELLEME MODALI (BAĞIMSIZ KUTUCUK) -->
+    <div id="securityPanel" class="security-panel hidden">
+        <div class="security-title"
+            style="color: var(--accent-tactical); border-bottom: 1px solid rgba(227, 10, 23, 0.2); padding-bottom: 10px; margin-bottom: 20px; font-weight: 800; letter-spacing: 1px; text-align: center; text-transform: uppercase;">
+            [ERİŞİM_GÜNCELLEME]</div>
+        <input type="password" class="edit-input" id="oldPassword" placeholder="MEVCUT ŞİFRE"
+            autocomplete="new-password"
+            style="background: rgba(227, 10, 23, 0.05); text-align: center; border-radius: 2px;">
+        <input type="password" class="edit-input" id="newPassword" placeholder="YENİ ŞİFRE" autocomplete="new-password"
+            style="background: rgba(227, 10, 23, 0.05); text-align: center; border-radius: 2px;">
+        <input type="password" class="edit-input" id="confirmPassword" placeholder="YENİ ŞİFRE (TEKRAR)"
+            autocomplete="new-password"
+            style="background: rgba(227, 10, 23, 0.05); text-align: center; border-radius: 2px;">
+        <span id="passwordStatus" class="password-status"></span>
+        <button class="auth-btn" style="width: 100%; height: 45px; margin-top: 10px;" onclick="changePassword()">ERİŞİMİ
+            GÜNCELLE</button>
+        <button onclick="toggleSecurityView()"
+            style="width: 100%; margin-top: 15px; background: none; border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.4); padding: 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase;">İPTAL
+            ET</button>
+    </div>
+
+    <!-- FOTOĞRAF KIRPMA MODALI -->
+    <div id="cropModalOverlay" class="crop-modal-overlay">
+        <div class="crop-container">
+            <div class="crop-header">
+                <span
+                    style="color:#fff; font-weight:700; font-family:'Outfit',sans-serif; font-size:14px;">[GÖRSEL_KIRPMA_KONTROLÜ]</span>
+                <button onclick="closeCropModal()"
+                    style="background:none; border:none; color:rgba(255,255,255,0.5); font-size:24px; cursor:pointer;">&times;</button>
+            </div>
+            <div class="crop-content">
+                <img id="cropImageSource" src="" style="max-width: 100%; display: block;">
+            </div>
+            <div class="crop-footer">
+                <button class="crop-btn crop-btn-cancel" onclick="closeCropModal()">İPTAL</button>
+                <button class="crop-btn crop-btn-confirm" onclick="applyCrop()">ONAYLA VE KAYDET</button>
+            </div>
+        </div>
+    </div>
+    <div class="bottom-nav">
+        <!-- SOLDAKİ BİLGİ İKONU (Taktik Kalkan) -->
+        <div class="nav-item nav-left-info" title="Güvenlik" onclick="switchTab('info')">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+                <!-- Taktik Kalkan Gövdesi -->
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <!-- İç Güvenlik Vurgusu -->
+                <path d="M12 8v4"></path>
+                <path d="M12 16h.01" stroke-width="2.5"></path>
+            </svg>
+        </div>
+
+        <!-- ORTADAKİ TELSİZ İKONU (Detaylı Askeri Telsiz) -->
+        <div class="nav-item nav-center-tg frequency-anim" title="Mesajlar" onclick="switchTab('chat')">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+                <!-- Anten -->
+                <path d="M16 2v4" />
+                <!-- Telsiz Gövdesi -->
+                <rect x="8" y="6" width="8" height="15" rx="1.5" />
+                <!-- Ekran Bölümü -->
+                <rect x="10" y="9" width="4" height="3" rx="0.5" />
+                <!-- Hoparlör Delikleri -->
+                <path d="M10 14h4" />
+                <path d="M10 16h4" />
+                <!-- PTT Butonu (Yanda) -->
+                <path d="M8 11v2" stroke-width="2.5" />
+            </svg>
+        </div>
+
+        <!-- SAĞDAKİ KASK İKONU (Modern Taktik Kask) -->
+        <div class="nav-item nav-right-profile" title="Profil" onclick="switchTab('profile')">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+                <!-- Kask Ana Gövdesi (Modern Kesim) -->
+                <path d="M4 12c0-5 4-8 8-8s8 3 8 8v1H4v-1z" />
+                <!-- Kulak Koruması / Rail Bölümü -->
+                <path d="M4 12v3c0 1 1 1.5 2 1h12c1 0.5 2 0 2-1v-3" />
+                <!-- Front Mount (NVG Shroud) -->
+                <rect x="11" y="4" width="2" height="2" stroke-width="1" />
+                <!-- Çene Kayışı Detayı -->
+                <path d="M8 16l2 4 4-1 2-3" opacity="0.6" />
+                <!-- Tepe Havalandırma Çizgisi -->
+                <path d="M12 4v1" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- ÇIKIŞ ONAY MODALI -->
+    <div id="logoutConfirmOverlay" class="confirm-modal-overlay">
+        <div class="confirm-modal">
+            <div class="confirm-modal-title">Hesabınızdan çıkış yapmak istediğinize emin misiniz?</div>
+            <div class="confirm-modal-actions">
+                <button class="confirm-btn confirm-btn-cancel" onclick="hideLogoutConfirm()">VAZGEÇ</button>
+                <button class="confirm-btn confirm-btn-approve" onclick="handleLogoutConfirm()">ONAYLA</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- KULLANICI PROFİL GÖRÜNTÜLEME MODALI -->
+    <div id="userProfileOverlay" onclick="if(event.target===this)closeUserProfile()" style="
+        display: none; position: fixed; inset: 0;
+        background: rgba(0,0,0,0.75); backdrop-filter: blur(10px);
+        z-index: 9000; align-items: center; justify-content: center; padding: 20px;
+    ">
+        <div style="
+            background: rgba(15,15,20,0.97); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 22px; width: 100%; max-width: 400px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6); animation: modalScaleUp 0.25s ease;
+            overflow: hidden;
+        ">
+            <!-- Kapat -->
+            <div style="display: flex; justify-content: flex-end; padding: 14px 16px 0;">
+                <button onclick="closeUserProfile()"
+                    style="background:none; border:none; color:rgba(255,255,255,0.5); cursor:pointer; font-size:24px; line-height:1;">×</button>
+            </div>
+            <!-- Profil içeriği -->
+            <div style="padding: 0 24px 28px; display: flex; flex-direction: column; align-items: flex-start;">
+                <!-- Üst satır: foto -->
+                <div style="display:flex; align-items:center; gap:24px; width:100%; margin-bottom:14px;">
+                    <img id="upPhoto" src=""
+                        style="width:80px; height:80px; border-radius:50%; object-fit:cover; border:2px solid #ff8c00; box-shadow:0 0 16px rgba(255,140,0,0.3);">
+                </div>
+                <div id="upName"
+                    style="font-family:'Outfit',sans-serif; font-weight:800; font-size:19px; color:#fff; margin-bottom:4px;">
+                </div>
+                <div id="upBio"
+                    style="font-size:13px; color:rgba(255,255,255,0.5); line-height:1.5; margin-bottom:18px;"></div>
+                <!-- Aksiyon butonları -->
+                <div id="upActions" style="display:flex; gap:10px; width:100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ADMIN FORMATLAMA ---
+        function getDisplayNameHTML(name) {
+            if (name && (name.includes("ATA") || name.toUpperCase().includes("ADMİN"))) {
+                let displayName = name;
+                if (name === "ATA (ADMİN)" || name === "ATA") {
+                    displayName = "ATA / UZM. ÇVŞ";
+                }
+                return `<span class="gold-admin-name">${displayName}<span class="gold-tick">
+                    <img src="https://i.hizliresim.com/fbxibu5.png" alt="Doğrulanmış">
+                </span></span>`;
+            }
+            return name;
+        }
+
+        // --- SOHBET FONKSİYONLARI ---
+        function openChat() {
+            const mainChat = document.querySelector('.main-chat');
+
+            // Animasyonu sıfırla ve yeniden başlat (Hem mobil hem PC için)
+            mainChat.classList.remove('page-animate');
+            void mainChat.offsetWidth; // Force Reflow
+            mainChat.classList.add('page-animate');
+
+            if (window.innerWidth <= 768) {
+                document.body.classList.add('chat-active');
+            }
+        }
+
+        function closeChat() {
+            document.body.classList.remove('chat-active');
+            // Masaüstünde de içeriği gizle
+            document.querySelector('.main-chat').classList.add('no-chat-selected');
+            activeChatId = null;
+        }
+
+
+        // --- SEKME/SAYFA DEĞİŞTİRME MANTIĞI ---
+        function switchTab(tabId) {
+            // Aktif sekmeyi kaydet
+            localStorage.setItem('elite_active_tab', tabId);
+
+            const chatWrapper = document.getElementById('chatWrapper');
+            const infoWrapper = document.getElementById('infoWrapper');
+            const searchWrapper = document.getElementById('searchWrapper');
+            const profileWrapper = document.getElementById('profileWrapper');
+
+            const wrappers = [chatWrapper, infoWrapper, searchWrapper, profileWrapper];
+
+            wrappers.forEach(w => {
+                if (w) {
+                    w.style.display = 'none';
+                    w.classList.remove('page-animate');
+                }
+            });
+
+            let active;
+            if (tabId === 'chat') {
+                active = chatWrapper;
+                closeChat(); // Mobilde sohbetten çık, listeyi göster
+            } else if (tabId === 'info') {
+                active = infoWrapper;
+            } else if (tabId === 'search') {
+                active = searchWrapper;
+            } else if (tabId === 'profile') {
+                active = profileWrapper;
+            }
+
+            if (active) {
+                active.style.display = 'flex';
+                void active.offsetWidth;
+                active.classList.add('page-animate');
+
+                // logged-in ise alt barı göster ve aktif sekmeyi işaretle
+                if (currentUser) {
+                    const nav = document.querySelector('.bottom-nav');
+                    nav.style.display = 'flex';
+
+                    // Aktif ikonu seç
+                    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+                    if (tabId === 'chat') document.querySelector('.nav-center-tg').classList.add('active');
+                    if (tabId === 'info') document.querySelector('.nav-left-info').classList.add('active');
+                    if (tabId === 'profile') document.querySelector('.nav-right-profile').classList.add('active');
+                }
+
+                if (tabId === 'search') {
+                    setTimeout(() => {
+                        const searchInput = active.querySelector('input');
+                        if (searchInput) searchInput.focus();
+                    }, 400);
+                }
+            }
+        }
+
+
+
+        // --- MESAJ GÖNDERME FONKSİYONU ---
+        let pendingImageData = null;
+        let pendingImageType = 'permanent'; // 'permanent' veya 'once'
+
+        function setImageOption(type) {
+            pendingImageType = type;
+            document.getElementById('optPermanent').classList.toggle('active', type === 'permanent');
+            document.getElementById('optOnce').classList.toggle('active', type === 'once');
+        }
+
+        function clearPendingImage() {
+            pendingImageData = null;
+            document.getElementById('imagePreviewContainer').style.display = 'none';
+            document.getElementById('imageInput').value = '';
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const messageText = input.value.trim();
+
+            // Eğer ne mesaj var ne de bekleyen fotoğraf, gönderme
+            if (!messageText && !pendingImageData) return;
+            if (!activeChatId || !currentUser) return;
+
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' +
+                now.getMinutes().toString().padStart(2, '0');
+
+            const newMsg = {
+                id: Date.now(),
+                text: messageText,
+                sender: currentUser.username,
+                time: timeStr,
+                ts: Date.now(),
+                type: pendingImageData ? 'image' : 'text',
+                isViewOnce: pendingImageType === 'once',
+                isViewed: false
+            };
+
+            if (pendingImageData) {
+                newMsg.imageData = pendingImageData;
+            }
+
+            // 1. Optimistik UI
+            input.value = '';
+            input.focus();
+            const container = document.getElementById('chatMessages');
+            container.insertAdjacentHTML('beforeend', getMessageHTML(newMsg));
+            container.scrollTop = container.scrollHeight;
+            container.dataset.lastCount = Number(container.dataset.lastCount || 0) + 1;
+
+            // Görseli temizle
+            clearPendingImage();
+
+            // 2. MESAJ BİNİ'ne kaydet
+            try {
+                const msgData = await fetchMsgData(true);
+                if (!msgData) return;
+                if (!msgData.conversations) msgData.conversations = {};
+
+                const convId = activeChatId;
+                if (!msgData.conversations[convId]) msgData.conversations[convId] = { messages: [] };
+
+                msgData.conversations[convId].messages.push(newMsg);
+
+                // MESAJ SINIRI (JSONBin 100KB limiti için kritik): 
+                // Fotoğraflar çok yer kapladığı için son 15 mesaj yeterli.
+                if (msgData.conversations[convId].messages.length > 15) {
+                    msgData.conversations[convId].messages = msgData.conversations[convId].messages.slice(-15);
+                }
+
+                if (msgData.chats) {
+                    const chatEntry = msgData.chats.find(c => c.id === convId);
+                    if (chatEntry) {
+                        chatEntry.lastMessage = newMsg.type === 'image' ? (newMsg.isViewOnce ? "🔒 Tek Seferlik Foto" : "📷 Fotoğraf") : messageText;
+                        chatEntry.lastMessageTime = Date.now();
+                    }
+                }
+                await updateMsgData(msgData);
+            } catch (e) {
+                console.error("Mesaj gönderme hatası:", e);
+                if (typeof showAlert === 'function') showAlert("Bağlantı hatası veya dosya boyutu limitini aştınız.", false, 'loginError');
+            }
+        }
+
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !activeChatId || !currentUser) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 450;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedData = canvas.toDataURL('image/jpeg', 0.6);
+
+                    // Göndermek yerine önizleme göster
+                    pendingImageData = compressedData;
+                    document.getElementById('pendingImage').src = compressedData;
+                    document.getElementById('imagePreviewContainer').style.display = 'flex';
+                    setImageOption('permanent'); // Varsayılan kalıcı
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function openPhoto(msgId, isViewOnce) {
+            // Mesajı bul
+            if (!localMsgData || !activeChatId) return;
+            const messages = (localMsgData.conversations[activeChatId] && localMsgData.conversations[activeChatId].messages) || [];
+            const msg = messages.find(m => m.id === msgId);
+            if (!msg || !msg.imageData) return;
+
+            // Eğer "tek seferlik" ise ve zaten izlendiyse açma (Gerçi render engelliyor ama garanti olsun)
+            if (isViewOnce && msg.isViewed) {
+                showAlert("Bu mesaj zaten görüntülendi.", false, 'loginError');
+                return;
+            }
+
+            // Görüntüleyiciyi aç
+            const viewer = document.getElementById('photoViewer');
+            const viewerImg = document.getElementById('viewerImage');
+            viewerImg.src = msg.imageData;
+            viewer.style.display = 'flex';
+
+            // Eğer tek seferlikse, izlendi olarak işaretle ve veritabanını güncelle
+            if (isViewOnce && !msg.isViewed) {
+                msg.isViewed = true;
+                // UI'yi anında güncelle (placeholder'a dönüştür)
+                const msgEl = document.querySelector(`.message[data-id="${msgId}"]`);
+                if (msgEl) {
+                    msgEl.innerHTML = getMessageHTML(msg, true); // Sadece içini güncellemek zor olduğu için tüm balonu tekrar hesaplatıyoruz ama CSS karışabilir, o yüzden dikkat.
+                    // Aslında renderLoop 750ms içinde düzeltecek ama anlık tepki için:
+                    renderMessages(messages);
+                }
+
+                // DB Güncelle
+                try {
+                    const msgData = await fetchMsgData(true);
+                    const dbMsg = msgData.conversations[activeChatId].messages.find(m => m.id === msgId);
+                    if (dbMsg) {
+                        dbMsg.isViewed = true;
+                        // Güvenlik için imageData'yı tamamen sil (Opsiyonel ama Snap ruhu için iyi)
+                        dbMsg.imageData = null;
+                        await updateMsgData(msgData);
+                    }
+                } catch (e) {
+                    console.error("ViewOnce güncelleme hatası:", e);
+                }
+            }
+        }
+
+        function closePhotoViewer() {
+            document.getElementById('photoViewer').style.display = 'none';
+            document.getElementById('viewerImage').src = '';
+        }
+
+        // Enter tuşu ile gönderme
+        document.getElementById('messageInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Buton tıklaması ile gönderme (Mobil/Masaüstü Karma Çözüm)
+        const sendBtn = document.getElementById('sendBtn');
+        if (sendBtn) {
+            ['touchstart', 'mousedown', 'click'].forEach(evt => {
+                sendBtn.addEventListener(evt, function (e) {
+                    e.preventDefault();
+                    sendMessage();
+                }, { passive: false });
+            });
+        }
+
+        // --- DİNAMİK ZAMAN GÜNCELLEME SİSTEMİ ---
+        function updateRelativeTimes() {
+            const chatItems = document.querySelectorAll('.chat-item');
+            const now = new Date();
+
+            chatItems.forEach(item => {
+                const timeAttr = item.getAttribute('data-time');
+                if (!timeAttr) return;
+
+                const messageTimeMs = parseInt(timeAttr);
+                const diffMs = now.getTime() - messageTimeMs;
+
+                // Gelecek zamanlı mesaj hatasını önle
+                if (diffMs < 0) {
+                    const timeElement = item.querySelector('.chat-item-time');
+                    if (timeElement) timeElement.textContent = "Şimdi";
+                    return;
+                }
+
+                const diffSec = Math.floor(diffMs / 1000);
+                const diffMin = Math.floor(diffSec / 60);
+                const diffHour = Math.floor(diffMin / 60);
+
+                let timeText = "";
+
+                if (diffSec < 60) {
+                    timeText = "Şimdi";
+                } else if (diffMin <= 59) {
+                    timeText = `${diffMin}dk`;
+                } else if (diffHour < 24) {
+                    timeText = `${diffHour}sa`;
+                } else {
+                    timeText = messageTime.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' });
+                }
+
+                const timeElement = item.querySelector('.chat-item-time');
+                if (timeElement) {
+                    timeElement.textContent = timeText;
+                }
+            });
+        }
+
+        // Sayfa açıldığında ve her 30 saniyede bir güncelle
+
+        // --- PROFİL FONKSİYONLARI ---
+        let isEditing = false;
+
+        async function showUserProfile(username) {
+            const overlay = document.getElementById('userProfileOverlay');
+            overlay.style.display = 'flex';
+
+            document.getElementById('upName').textContent = '...';
+            document.getElementById('upBio').textContent = '';
+            document.getElementById('upActions').innerHTML = '';
+
+            const data = await fetchBinData(false);
+            if (!data || !data.users) return;
+
+            const u = data.users.find(x => x.username === username);
+            if (!u) return;
+
+            document.getElementById('upPhoto').src = u.photo || `https://i.pravatar.cc/150?u=${u.username}`;
+            document.getElementById('upName').innerHTML = getDisplayNameHTML(u.displayName);
+            document.getElementById('upBio').textContent = u.bio || 'Biyografi yok.';
+
+            // Aksiyon butonları
+            const actionsEl = document.getElementById('upActions');
+            const isMe = currentUser && currentUser.username === username;
+            if (!isMe) {
+                actionsEl.innerHTML = `
+                    <button onclick="event.stopPropagation(); closeUserProfile(); openDirectMessage('${u.username}');" style="
+                        flex:1; padding:10px; border-radius:12px; font-family:'Outfit',sans-serif;
+                        font-weight:700; font-size:13px; cursor:pointer; border:1px solid rgba(100,149,237,0.5);
+                        background:rgba(100,149,237,0.12); color:cornflowerblue; transition:all 0.2s;
+                    ">✉ Mesaj</button>`;
+            }
+        }
+
+        function closeUserProfile() {
+            document.getElementById('userProfileOverlay').style.display = 'none';
+        }
+
+        // 3 Nokta Menü Toggle
+        function toggleProfileMenu() {
+            const dropdown = document.getElementById('profileDropdown');
+            if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+                dropdown.style.display = 'block';
+                // Dışarı tıklayınca kapat
+                setTimeout(() => {
+                    document.addEventListener('click', function closeMenu(e) {
+                        if (!document.getElementById('profileMenuBtn').contains(e.target)) {
+                            dropdown.style.display = 'none';
+                            document.removeEventListener('click', closeMenu);
+                        }
+                    });
+                }, 10);
+            } else {
+                dropdown.style.display = 'none';
+            }
+        }
+
+        async function toggleEditProfile() {
+            const display = document.getElementById('profileDisplay');
+            const edit = document.getElementById('profileEdit');
+            const btn = document.getElementById('editToggleBtn');
+            const container = document.getElementById('profileContainer');
+
+            const nameDisplay = document.getElementById('displayUsername');
+            const bioDisplay = document.getElementById('displayBio');
+            const nameInput = document.getElementById('editUsername');
+            const bioInput = document.getElementById('editBio');
+
+            if (!isEditing) {
+                // ── Düzenleme moduna GİR ──
+                isEditing = true;
+                display.classList.add('hidden');
+                edit.classList.remove('hidden');
+                container.classList.add('is-editing');
+                btn.textContent = "KAYDET";
+
+                // Mevcut değerleri inputlara yükle
+                nameInput.value = nameDisplay.textContent.trim();
+                bioInput.value = bioDisplay.textContent.trim();
+
+            } else {
+                // ── Kaydet: yeni değerleri oku ve BİN'e yaz ──
+                const newName = nameInput.value.trim();
+                const newBio = bioInput.value.trim();
+
+                if (!newName) {
+                    nameInput.style.borderColor = '#ff4444';
+                    setTimeout(() => nameInput.style.borderColor = '', 1500);
+                    return;
+                }
+
+                btn.textContent = "⏳";
+                btn.disabled = true;
+
+                // UI'yi anında güncelle
+                nameDisplay.textContent = newName;
+                bioDisplay.textContent = newBio || '';
+                document.getElementById('displayUsername').innerHTML = getDisplayNameHTML(newName);
+
+                // currentUser güncelle
+                if (currentUser) {
+                    currentUser.displayName = newName;
+                    currentUser.bio = newBio;
+                }
+
+                // JSONBin'e kaydet
+                try {
+                    const data = await fetchBinData(true);
+                    if (data && data.users) {
+                        const idx = data.users.findIndex(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
+                        if (idx !== -1) {
+                            data.users[idx].displayName = newName;
+                            data.users[idx].bio = newBio;
+                            await updateBinData(data);
+
+                            // LocalAppData'yı da anında güncelle
+                            localAppData.users[idx].displayName = newName;
+                            localAppData.users[idx].bio = newBio;
+                        }
+                    }
+                } catch (e) { console.error('Profil kayıt hatası', e); }
+
+                // Düzenleme modundan ÇIK
+                isEditing = false;
+                display.classList.remove('hidden');
+                edit.classList.add('hidden');
+                container.classList.remove('is-editing');
+                btn.textContent = "PROFİLİ DÜZENLE";
+                btn.disabled = false;
+            }
+        }
+
+        function triggerPhotoUpload() {
+            if (isEditing) {
+                document.getElementById('photoUpload').click();
+            }
+        }
+
+        let cropper = null;
+
+        function previewPhoto(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const overlay = document.getElementById('cropModalOverlay');
+                    const image = document.getElementById('cropImageSource');
+
+                    image.onload = function () {
+                        overlay.style.display = 'flex';
+                        if (cropper) {
+                            cropper.destroy();
+                        }
+
+                        if (typeof Cropper !== 'undefined') {
+                            cropper = new Cropper(image, {
+                                aspectRatio: 1,
+                                viewMode: 1,
+                                dragMode: 'move',
+                                autoCropArea: 0.8,
+                                restore: false,
+                                guides: true,
+                                center: true,
+                                highlight: false,
+                                cropBoxMovable: true,
+                                cropBoxResizable: true,
+                                toggleDragModeOnDblclick: false,
+                                minCropBoxWidth: 100,
+                                minCropBoxHeight: 100,
+                            });
+                        } else {
+                            console.error('Cropper library not loaded');
+                            // Fallback if cropper fails
+                            applyDirectPhoto(e.target.result);
+                        }
+                    };
+                    image.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function saveProfilePhoto(dataUrl) {
+            if (currentUser) {
+                currentUser.photo = dataUrl;
+                document.getElementById('userProfilePhoto').src = dataUrl;
+
+                try {
+                    // Buluttaki en taze veriyi çek
+                    const data = await fetchBinData(true);
+                    if (data && data.users) {
+                        const userIndex = data.users.findIndex(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
+                        if (userIndex !== -1) {
+                            data.users[userIndex].photo = dataUrl;
+                            // Cache'i de güncelle ki sonraki sync'ler bozmasın
+                            localAppData = data;
+                            // Buluta kesin kaydet
+                            await updateBinData(data);
+                            console.log("MMS: Profil fotoğrafı buluta başarıyla nakşedildi.");
+                        }
+                    }
+                } catch (e) {
+                    console.error('MMS: Buluta kayıt başarısız:', e);
+                }
+            }
+        }
+
+        function applyDirectPhoto(dataUrl) {
+            saveProfilePhoto(dataUrl);
+            // localStorage.setItem('user_photo', dataUrl); // Removed as per instruction
+        }
+
+        function closeCropModal() {
+            document.getElementById('cropModalOverlay').style.display = 'none';
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+        }
+
+        async function applyCrop() {
+            if (!cropper) return;
+
+            const canvas = cropper.getCroppedCanvas({
+                width: 200,
+                height: 200,
+            });
+
+            const compressedPhoto = canvas.toDataURL('image/jpeg', 0.7);
+            closeCropModal();
+
+            await saveProfilePhoto(compressedPhoto);
+            // localStorage.setItem('user_photo', compressedPhoto); // Removed as per instruction
+        }
+
+        // --- GÜVENLİK FONKSİYONLARI ---
+        function toggleSecurityView() {
+            const panel = document.getElementById('securityPanel');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                // Formu temizle
+                document.getElementById('oldPassword').value = "";
+                document.getElementById('newPassword').value = "";
+                document.getElementById('confirmPassword').value = "";
+                document.getElementById('passwordStatus').textContent = "";
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function changePassword() {
+            const oldPass = document.getElementById('oldPassword');
+            const newPass = document.getElementById('newPassword');
+            const confirmPass = document.getElementById('confirmPassword');
+            const status = document.getElementById('passwordStatus');
+
+            if (!oldPass.value || !newPass.value || !confirmPass.value) {
+                status.textContent = "Lütfen tüm alanları doldurun.";
+                status.className = "password-status status-error";
+                return;
+            }
+
+            if (newPass.value !== confirmPass.value) {
+                status.textContent = "Yeni şifreler eşleşmiyor.";
+                status.className = "password-status status-error";
+                return;
+            }
+
+            if (newPass.value.length < 6) {
+                status.textContent = "Yeni şifre en az 6 karakter olmalıdır.";
+                status.className = "password-status status-error";
+                return;
+            }
+
+            // Simülasyon: Başarılı
+            status.textContent = "Şifreniz başarıyla güncellendi!";
+            status.className = "password-status status-success";
+
+            // API Güncelleme
+            if (currentUser) {
+                currentUser.password = newPass.value;
+                fetchBinData(true).then(data => { // Fetch fresh data
+                    const userIndex = data.users.findIndex(u => u.username === currentUser.username);
+                    if (userIndex !== -1) {
+                        data.users[userIndex].password = newPass.value;
+                        localAppData = data; // Update local cache
+                        updateBinData(data);
+                    }
+                });
+            }
+
+            // Temizle
+            oldPass.value = "";
+            newPass.value = "";
+            confirmPass.value = "";
+
+            setTimeout(() => {
+                status.textContent = "";
+                toggleSecurityView();
+            }, 2000);
+        }
+
+
+        // --- LOGOUT FUNCTIONS ---
+        function showLogoutConfirm() {
+            document.getElementById('logoutConfirmOverlay').style.display = 'flex';
+        }
+
+        function hideLogoutConfirm() {
+            document.getElementById('logoutConfirmOverlay').style.display = 'none';
+        }
+
+        function handleLogoutConfirm() {
+            hideLogoutConfirm();
+            currentUser = null;
+
+            // Kayıtlı oturumu sil
+            localStorage.removeItem('elite_remembered_user');
+
+            // Auth ekranını geri getir
+            const auth = document.getElementById('authWrapper');
+            auth.style.display = 'flex';
+            auth.style.opacity = '1';
+
+            // Inputları temizle
+            document.getElementById('loginUsername').value = "";
+            document.getElementById('loginPassword').value = "";
+            document.getElementById('rememberMe').checked = false;
+
+            // Chat sayfasına dön (varsayılan başlanıç için)
+            switchTab('chat');
+            document.querySelector('.bottom-nav').style.display = 'none';
+        }
+
+        // --- API & DİNAMİK VERİ YÖNETİMİ (İKİ BİN SİSTEMİ) ---
+
+        // 🔵 BİN 1 — KULLANICI VERİSİ (profil, şifre, takip/takipçi)
+        const BIN_ID = "69b0b24c84682b3562874b9d";
+        const API_KEY = "$2a$10$7HfyIBbPBvwjjk4.MdOlkO1.aoOJN4enNO1QJ3LSXQjniMxyGXkp6";
+        const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+        // 🟠 BİN 2 — MESAJ VERİSİ (sohbetler, mesajlar)
+        const MSG_BIN_ID = "69ac7f1dae596e708f6a551e";
+        const MSG_API_KEY = "$2a$10$7HfyIBbPBvwjjk4.MdOlkO1.aoOJN4enNO1QJ3LSXQjniMxyGXkp6";
+        const MSG_API_URL = `https://api.jsonbin.io/v3/b/${MSG_BIN_ID}`;
+        const DEFAULT_FLAG_PHOTO = "https://i.hizliresim.com/t5xvokj.jpg";
+
+        let currentChats = [];
+        let activeChatId = null;
+        let currentUser = null;
+        let localAppData = null; // Kullanıcı verisi cache
+        let localMsgData = null; // Mesaj verisi cache
+
+        // ── KULLANICI BİNİ ──
+        async function fetchBinData(force = false) {
+            if (!force && localAppData) return localAppData;
+            try {
+                const url = force ? `${API_URL}?t=${Date.now()}` : API_URL;
+                const r = await fetch(url, { headers: { "X-Master-Key": API_KEY, "Cache-Control": "no-cache" } });
+
+                if (!r.ok) {
+                    throw new Error(`Kullanıcı Bin Hatası: ${r.status}`);
+                }
+
+                const j = await r.json();
+
+                if (j.record && j.record.users) {
+                    localAppData = j.record;
+                } else if (j.users) {
+                    localAppData = j;
+                }
+
+                return localAppData;
+            } catch (e) {
+                console.error("Kullanıcı verisi çekme hatası (Limit/Ağ). Eskisi kullanılıyor.", e);
+                // Asla undefined ile ezme, eski datayı koru
+                return localAppData || { users: [] };
+            }
+        }
+
+        async function updateBinData(newData) {
+            localAppData = newData; // Ensure local cache is updated immediately
+            try {
+                const r = await fetch(API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Master-Key": API_KEY,
+                        "X-Bin-Versioning": "false"
+                    },
+                    body: JSON.stringify(newData)
+                });
+                if (!r.ok) {
+                    const errInfo = await r.json();
+                    console.error("Bin Güncelleme Hatası:", errInfo);
+                    throw new Error(errInfo.message || "Güncelleme başarısız.");
+                }
+            } catch (e) {
+                console.error("Kullanıcı verisi güncelleme hatası:", e);
+                throw e;
+            }
+        }
+
+        // ── MESAJ BİNİ ──
+        async function fetchMsgData(force = false) {
+            if (!force && localMsgData) return localMsgData;
+            try {
+                const url = force ? `${MSG_API_URL}?t=${Date.now()}` : MSG_API_URL;
+                const r = await fetch(url, {
+                    headers: {
+                        "X-Master-Key": MSG_API_KEY,
+                        "Cache-Control": "no-cache",
+                        "X-Bin-Meta": "false" // Veri boyutunu düşürür
+                    }
+                });
+                if (!r.ok) throw new Error("Fetch failed");
+                const j = await r.json();
+                // API'den gelen veri JSONBin formatına göre direkt record veya array olabilir
+                localMsgData = j.record || j || { chats: [], conversations: {} };
+                return localMsgData;
+            } catch (e) {
+                console.error("Mesaj verisi çekme hatası:", e);
+                return localMsgData || { chats: [], conversations: {} };
+            }
+        }
+
+        async function updateMsgData(newData) {
+            // Birincil kopya güncellenir
+            localMsgData = newData;
+            try {
+                const r = await fetch(MSG_API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Master-Key": MSG_API_KEY,
+                        "X-Bin-Versioning": "false" // Versiyon birikmesini engeller
+                    },
+                    body: JSON.stringify(newData)
+                });
+                if (!r.ok) {
+                    const errorJson = await r.json();
+                    console.error("JSONBin Hatası:", errorJson);
+
+                    if (r.status === 413) {
+                        // KOTA DOLDU (Payload Too Large): Acil budama yap ve tekrar dene
+                        console.warn("KOTA DOLDU - Acil mesaj budama yapılıyor...");
+                        if (newData.conversations) {
+                            for (let cid in newData.conversations) {
+                                if (newData.conversations[cid].messages.length > 5) {
+                                    newData.conversations[cid].messages = newData.conversations[cid].messages.slice(-5);
+                                }
+                            }
+                            // Tekrar deneme
+                            return updateMsgData(newData);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Mesaj verisi güncelleme hatası:", e);
+            }
+        }
+
+        // --- ELITE SYNC ENGINE (GİZLİ YENİLEME) ---
+
+        // 1. Veri Senkronizasyonu (BİN'den veri çeker - Kotalı)
+        // 30 saniyede bir → günde ~2880 istek (limit dostu)
+        async function startDataSync() {
+            // Çakışmayı ve JSONBin'in kilitlenmesini ("10 gün sonra gitme" hatasını) önlemek için 
+            // setInterval yerine sıralı setTimeout kullanıyoruz. 1 saniyede tam 1 kere çekecek.
+            async function msgLoop() {
+                if (currentUser) {
+                    await fetchMsgData(true);
+                }
+                setTimeout(msgLoop, 750); // 1 saniyeden daha hızlı (0.75s)
+            }
+            msgLoop();
+
+            async function userLoop() {
+                if (currentUser) {
+                    await fetchBinData(true);
+                    if (localAppData && localAppData.users) {
+                        const fresh = localAppData.users.find(u => u.username === currentUser.username);
+                        if (fresh) {
+                            currentUser.followers = fresh.followers || [];
+                            currentUser.following = fresh.following || [];
+                            currentUser.followerCount = currentUser.followers.length;
+                            currentUser.followingCount = currentUser.following.length;
+                        }
+                    }
+                }
+                setTimeout(userLoop, 30000); // 30 saniye
+            }
+            userLoop();
+        }
+
+        // 2. UI Yenileme (Ekranı tazeler - API çağrısı YOK, sadece bellekten)
+        function startUIRefreshLoop() {
+            setInterval(() => {
+                // localMsgData da yüklenene kadar hiçbir şeyi temizleme (Sayfa yenilemede kaybolma hatası için)
+                if (!localAppData || !localMsgData || !currentUser) return;
+
+                // Sadece bu kullanıcıya ait sohbetleri göster
+                currentChats = getMyChats();
+                renderSidebar(currentChats);
+
+                // Mesajları conversations'dan oku (Sadece yeni olanları Ekle)
+                if (activeChatId && localMsgData && localMsgData.conversations && localMsgData.conversations[activeChatId]) {
+                    const msgs = localMsgData.conversations[activeChatId].messages || [];
+                    const container = document.getElementById('chatMessages');
+                    if (container) {
+                        const lastCount = Number(container.dataset.lastCount) || 0;
+                        if (msgs.length > lastCount) {
+                            const newMsgs = msgs.slice(lastCount);
+                            const html = newMsgs.map(msg => getMessageHTML(msg)).join('');
+                            container.insertAdjacentHTML('beforeend', html);
+                            container.dataset.lastCount = msgs.length;
+                            container.scrollTop = container.scrollHeight;
+                        } else if (msgs.length < lastCount) {
+                            // API yavaş kalıp bizim yeni mesajı henüz donduramadıysa ekrandan silinmesini engelle
+                            // Sadece sohbet tamamen silinmişse veya aşırı büyük fark varsa sıfırla
+                            if (lastCount - msgs.length > 3 || msgs.length === 0) {
+                                container.dataset.lastCount = msgs.length;
+                                renderMessages(msgs);
+                            }
+                        }
+                    }
+                }
+
+                // Profil stats — yerel bellekten
+                updateProfileStats();
+                updateRelativeTimes();
+            }, 750);
+        }
+
+        // Bu kullanıcıya ait sohbetleri filtrele ve yeniden eskiye sırala
+        function getMyChats() {
+            if (!localMsgData || !localMsgData.chats || !currentUser) return [];
+            let filtered = localMsgData.chats.filter(c =>
+                typeof c.id === 'string' && c.id.split('__').includes(currentUser.username)
+            );
+            return filtered.sort((a, b) => (b.lastMessageTime || 0) - (a.lastMessageTime || 0));
+        }
+
+        // --- AUTH & ALERTS ---
+
+        function showAlert(msg, isSuccess = false, targetId = 'loginError') {
+            const errorEl = document.getElementById(targetId);
+            if (!errorEl) return;
+
+            errorEl.textContent = msg;
+            errorEl.style.color = isSuccess ? "#00ff66" : "#ff3333";
+
+            // 0.3 sn aydınlanma
+            errorEl.classList.add('show');
+
+            // 3 saniye durma + 0.3 sn kararıp kaybolma
+            setTimeout(() => {
+                errorEl.classList.remove('show');
+            }, 3300);
+        }
+
+        async function handleLogin() {
+            const userInp = document.getElementById('loginUsername').value.trim();
+            const passInp = document.getElementById('loginPassword').value.trim();
+            const btn = document.getElementById('loginBtn');
+
+            if (!userInp || !passInp) {
+                showAlert("Lütfen tüm alanları doldurun.", false, 'loginError');
+                return;
+            }
+
+            const loader = document.getElementById('loaderOverlay');
+            loader.style.display = 'flex';
+            btn.disabled = true;
+
+            const startTime = Date.now();
+
+            try {
+                // Verileri paralel çek (Eğer çoktan çektiyse cach'i kullanır, limit koruması sağlar)
+                const [data, msgData] = await Promise.all([
+                    fetchBinData(false),
+                    fetchMsgData(false)
+                ]);
+
+                const elapsedTime = Date.now() - startTime;
+                const remainingTime = Math.max(0, 600 - elapsedTime); // 0.6 sn
+
+                if (data && data.users) {
+                    const user = data.users.find(u => u.username.toLowerCase() === userInp.toLowerCase());
+
+                    if (!user || user.password !== passInp) {
+                        await new Promise(resolve => setTimeout(resolve, remainingTime));
+                        loader.style.display = 'none';
+                        btn.disabled = false;
+                        showAlert(!user ? "Kullanıcı bulunamadı." : "Şifre yanlış.", false, 'loginError');
+                        return;
+                    }
+
+                    // --- BAŞARILI GİRİŞ HAZIRLIĞI ---
+                    currentUser = user;
+                    if (!currentUser.followers) currentUser.followers = [];
+                    if (!currentUser.following) currentUser.following = [];
+
+                    if (document.getElementById('rememberMe').checked) {
+                        localStorage.setItem('elite_remembered_user', JSON.stringify({
+                            username: user.username,
+                            password: user.password
+                        }));
+                    }
+
+                    document.getElementById('displayUsername').textContent = user.displayName;
+                    document.getElementById('displayBio').textContent = user.bio || "Milli Muhabere Sistemine Hoş Geldiniz.";
+                    document.getElementById('userProfilePhoto').src = user.photo || DEFAULT_FLAG_PHOTO;
+
+                    currentChats = ((msgData && msgData.chats) || []).filter(c => typeof c.id === 'string' && c.id.split('__').includes(user.username));
+                    renderSidebar(currentChats);
+                    updateProfileStats();
+
+                    // Tam 0.6. saniyede geçiş yap
+                    const finalWait = Math.max(0, 600 - (Date.now() - startTime));
+                    await new Promise(resolve => setTimeout(resolve, finalWait));
+
+                    // --- ANINDA VE TAM GEÇİŞ ---
+                    const auth = document.getElementById('authWrapper');
+                    if (auth) auth.style.display = 'none';
+
+                    loader.style.display = 'none';
+                    switchTab('chat'); // Hem ekranı değiştirir hem sistemleri tetikler
+                    btn.disabled = false;
+                } else {
+                    throw new Error("Veri hatası");
+                }
+            } catch (err) {
+                const finalWait = Math.max(0, 600 - (Date.now() - startTime));
+                await new Promise(resolve => setTimeout(resolve, finalWait));
+                loader.style.display = 'none';
+                btn.disabled = false;
+                showAlert("Bağlantı hatası.", false, 'loginError');
+            }
+        }
+
+
+        // Chat için diğer tarafı hesapla
+        function getChatPartner(chatId) {
+            if (!currentUser || !chatId) return null;
+            const parts = String(chatId).split('__');
+            if (parts.length !== 2) return null;
+            const otherUsername = parts[0] === currentUser.username ? parts[1] : parts[0];
+            const otherUser = localAppData && localAppData.users ? localAppData.users.find(u => u.username === otherUsername) : null;
+            return {
+                username: otherUsername,
+                name: otherUser ? otherUser.displayName : otherUsername,
+                avatar: otherUser ? otherUser.photo : `https://i.pravatar.cc/150?u=${otherUsername}`
+            };
+        }
+
+        // Mesaj HTML oluşturucu
+        function getMessageHTML(msg) {
+            const isMine = currentUser && msg.sender === currentUser.username;
+            let content = `<div class="bubble">`;
+
+            // Metin varsa ekle
+            if (msg.text) content += `<div>${msg.text}</div>`;
+
+            // Görsel varsa ekle
+            if (msg.type === 'image') {
+                if (msg.isViewOnce) {
+                    if (msg.isViewed) {
+                        content += `
+                            <div class="view-once-box viewed">
+                                <div class="view-once-icon" style="background: rgba(255,255,255,0.1); box-shadow:none;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                                    </svg>
+                                </div>
+                                <div class="view-once-text" style="color: rgba(255,255,255,0.3);">Görüntülendi</div>
+                            </div>`;
+                    } else {
+                        content += `
+                            <div class="view-once-box" onclick="openPhoto(${msg.id}, true)">
+                                <div class="view-once-icon">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                        <circle cx="12" cy="13" r="4"></circle>
+                                    </svg>
+                                </div>
+                                <div class="view-once-text">Tek Seferlik Fotoğraf</div>
+                            </div>`;
+                    }
+                } else if (msg.imageData) {
+                    content += `<img src="${msg.imageData}" class="chat-attached-img" onclick="openPhoto(${msg.id}, false)">`;
+                }
+            }
+            content += `</div>`;
+
+            return `
+                <div class="message ${isMine ? 'sent' : 'received'}" data-id="${msg.id}">
+                    ${content}
+                    <div class="msg-time">${msg.time || ''}</div>
+                </div>`;
+        }
+
+        // Mesajları Render Et
+        function renderMessages(messages) {
+            const container = document.getElementById('chatMessages');
+            if (!container) return;
+            container.innerHTML = messages.map(msg => getMessageHTML(msg)).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Benzersiz konuşma ID'si (iki kullanıcı arasında tek, sıralı)
+        function getConvId(usernameA, usernameB) {
+            return [usernameA, usernameB].sort().join('__');
+        }
+
+        // Mesaj butonundan direkt sohbet aç
+        async function openDirectMessage(username) {
+            if (!currentUser) return;
+
+            // Karşı kullanıcı bilgisini KULLANICI BİNİ'nden al
+            const userData = await fetchBinData(true); // Fetch fresh data
+            const otherUser = userData && userData.users && userData.users.find(u => u.username === username);
+
+            const convId = getConvId(currentUser.username, username);
+
+            // Chat girişini MESAJ BİNİ'nden al/oluştur (Taze veri)
+            const msgData = await fetchMsgData(true);
+            if (!msgData.chats) msgData.chats = [];
+            if (!msgData.conversations) msgData.conversations = {};
+
+            let chatEntry = msgData.chats.find(c => c.id === convId);
+            if (!chatEntry) {
+                chatEntry = {
+                    id: convId,
+                    name: otherUser ? otherUser.displayName : username,
+                    avatar: otherUser ? otherUser.photo : `https://i.pravatar.cc/150?u=${username}`,
+                    lastMessage: '',
+                    lastMessageTime: Date.now(),
+                    isOnline: false,
+                    unreadCount: 0
+                };
+                msgData.chats.push(chatEntry);
+                await updateMsgData(msgData);
+            }
+
+            // currentChats'e ekle ve sidebar'ı güncelle
+            currentChats = msgData.chats.filter(c => typeof c.id === 'string' && c.id.split('__').includes(currentUser.username));
+            renderSidebar(currentChats);
+
+            // SOHBETİ AÇMADAN ÖNCE SEKMEYİ DÜZELT (Yoksa closeChat() hepsini siler)
+            switchTab('chat');
+
+            // Sohbeti aç — chat bulunamasa bile zorla aç
+            activeChatId = convId;
+            const mainChat = document.querySelector('.main-chat');
+            if (mainChat) mainChat.classList.remove('no-chat-selected');
+
+            const partner = getChatPartner(convId) || { name: chatEntry.name, avatar: chatEntry.avatar, username: username };
+            document.querySelector('.chat-header-info h2').innerHTML = getDisplayNameHTML(partner.name);
+            document.querySelector('.chat-header-info h2').onclick = () => showUserProfile(partner.username);
+            document.querySelector('.chat-header-user img').src = partner.avatar;
+            document.querySelector('.chat-header-user img').onclick = () => showUserProfile(partner.username);
+            document.querySelector('.chat-header-user img').style.cursor = 'pointer';
+            document.querySelector('.chat-header-info h2').style.cursor = 'pointer';
+            document.querySelector('.chat-header-info p').innerHTML = '<span>•</span> Çevrimdışı';
+
+            const msgs = (msgData.conversations[convId] && msgData.conversations[convId].messages) || [];
+            const container = document.getElementById('chatMessages');
+            if (container) container.dataset.lastCount = msgs.length;
+            renderMessages(msgs);
+
+            renderSidebar(currentChats);
+            openChat(); // Mobilde sohbet ekranını aç
+
+        }
+
+        // Bir Sohbeti Seç
+        async function selectChat(chatId) {
+            activeChatId = chatId;
+            const chat = currentChats.find(c => c.id === chatId);
+
+            if (chat) {
+                const mainChat = document.querySelector('.main-chat');
+                mainChat.classList.remove('no-chat-selected');
+
+                const partner = getChatPartner(chatId) || chat;
+                document.querySelector('.chat-header-info h2').innerHTML = getDisplayNameHTML(partner.name);
+                document.querySelector('.chat-header-info h2').onclick = () => showUserProfile(partner.username);
+                document.querySelector('.chat-header-user img').src = partner.avatar;
+                document.querySelector('.chat-header-user img').onclick = () => showUserProfile(partner.username);
+                document.querySelector('.chat-header-user img').style.cursor = 'pointer';
+                document.querySelector('.chat-header-info h2').style.cursor = 'pointer';
+                document.querySelector('.chat-header-info p').innerHTML = chat.isOnline
+                    ? '<span>•</span> Çevrimiçi' : '<span>•</span> Çevrimdışı';
+
+                // Mesajları MESAJ BİNİ'nden çek
+                const msgData = await fetchMsgData(true); // Fetch fresh data
+                const convData = msgData && msgData.conversations && msgData.conversations[chatId];
+                const msgs = convData ? convData.messages : [];
+                const container = document.getElementById('chatMessages');
+                if (container) container.dataset.lastCount = msgs.length;
+                renderMessages(msgs);
+
+                renderSidebar(currentChats);
+                openChat();
+            }
+        }
+
+        // --- ARAMA FONKSİYONLARI ---
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            const resultsContainer = document.getElementById('searchResults');
+
+            if (!query) return;
+
+            resultsContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #ff8c00;">Aranıyor...</div>';
+
+            // API üzerinden kullanıcıları ara
+            const data = await fetchBinData(true); // Fetch fresh data
+            if (data && data.users) {
+                const results = data.users.filter(u =>
+                    u.username.toLowerCase().includes(query.toLowerCase()) ||
+                    u.displayName.toLowerCase().includes(query.toLowerCase())
+                );
+
+                if (results.length > 0) {
+                    resultsContainer.innerHTML = results.map(u => {
+                        return `
+                        <div class="chat-item" style="display: flex; align-items: center; justify-content: space-between;">
+                            <div style="display: flex; align-items: center; flex: 1; min-width: 0; cursor: pointer;" onclick="showUserProfile('${u.username}')">
+                                <div class="chat-item-avatar" style="background-image: url('${u.photo}');"></div>
+                                <div class="chat-item-content">
+                                    <div class="chat-item-name">${getDisplayNameHTML(u.displayName)}</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:6px; flex-shrink:0; margin-left:8px; align-items:center;">
+                                <button onclick="event.stopPropagation(); openDirectMessage('${u.username}');" style="
+                                    background: linear-gradient(135deg, rgba(100,149,237,0.15), rgba(100,149,237,0.05));
+                                    border: 1px solid rgba(100,149,237,0.5);
+                                    color: cornflowerblue;
+                                    padding: 5px 10px;
+                                    border-radius: 20px;
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                    font-family: 'Outfit', sans-serif;
+                                    cursor: pointer;
+                                    white-space: nowrap;
+                                    flex-shrink: 0;
+                                    transition: all 0.2s;
+                                " onmouseover="this.style.background='rgba(100,149,237,0.25)'" onmouseout="this.style.background='linear-gradient(135deg,rgba(100,149,237,0.15),rgba(100,149,237,0.05))'">
+                                    ✉ Mesaj
+                                </button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                } else {
+                    resultsContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #8e8e93;">Kullanıcı bulunamadı.</div>';
+                }
+            }
+        }
+
+        function updateProfileStats() {
+            if (!currentUser) return;
+        }
+
+
+        // Sayfa yüklendiğinde verileri geri yükle
+        window.addEventListener('DOMContentLoaded', async () => {
+            updateProfileStats();
+            // İlk açılışta veriyi bir kere çek (Force true)
+            const data = await fetchBinData(true);
+
+            // Sync motorlarını beklet (Giriş yapınca başlayacak)
+
+
+            if (!data || !data.users) {
+                const setupData = {
+                    users: [
+                        { username: "ATA", password: "188138", displayName: "ATA / UZM. ÇVŞ", bio: "Elite Sohbet Kurucusu.", photo: "https://i.pravatar.cc/150?u=ata" },
+                        { username: "yusuf_mlt", password: "1881yusuf", displayName: "YUSUF / PERSONEL", bio: "MMS Personeli.", photo: DEFAULT_FLAG_PHOTO },
+                        { username: "Test", password: "188138", displayName: "Test Kullanıcı", bio: "Yeni katıldım!", photo: DEFAULT_FLAG_PHOTO }
+                    ],
+                    chats: [
+                        { id: '1', name: 'Elite Support', lastMessage: 'Hoş geldiniz!', avatar: 'https://i.pravatar.cc/150?u=support', lastMessageTime: Date.now(), isOnline: true, unreadCount: 1, messages: [] }
+                    ]
+                };
+                await updateBinData(setupData);
+            }
+
+            // OTOMATİK GİRİŞ KONTROLÜ
+            const storedUser = localStorage.getItem('elite_remembered_user');
+            if (storedUser) {
+                const saved = JSON.parse(storedUser);
+                const user = data.users.find(u => u.username === saved.username && u.password === saved.password);
+                if (user) {
+                    currentUser = user;
+
+                    document.getElementById('displayUsername').innerHTML = getDisplayNameHTML(user.displayName);
+                    document.getElementById('displayBio').textContent = user.bio || "Dijital dünyaya hoş geldiniz.";
+                    document.getElementById('userProfilePhoto').src = user.photo || DEFAULT_FLAG_PHOTO;
+
+                    // Sohbetleri MESAJ BİNİ'nden yükle
+                    const msgData = await fetchMsgData(true);
+
+                    // --- YUSUF OTO-EKLEME & FLAG SYNC (SADECE GÖRSEL) ---
+                    if (data && data.users) {
+                        data.users.forEach(u => {
+                            if (u.username !== "ATA") {
+                                if (!u.photo || u.photo.includes("pravatar.cc") || u.photo === "https://i.pravatar.cc/150?u=yusuf" || u.photo.includes("s95ianz") || u.photo.includes("t5xvokj.png")) {
+                                    u.photo = DEFAULT_FLAG_PHOTO;
+                                }
+                            }
+                        });
+
+                        if (!data.users.find(u => u.username === 'yusuf_mlt')) {
+                            data.users.push({
+                                username: "yusuf_mlt",
+                                password: "1881yusuf",
+                                displayName: "YUSUF / PERSONEL",
+                                bio: "MMS Personeli.",
+                                photo: DEFAULT_FLAG_PHOTO,
+                                followers: [],
+                                following: []
+                            });
+                        }
+                    }
+
+                    currentChats = ((msgData && msgData.chats) || []).filter(c => typeof c.id === 'string' && c.id.split('__').includes(user.username));
+                    renderSidebar(currentChats);
+                    updateProfileStats();
+                    document.getElementById('authWrapper').style.display = 'none';
+
+                    const lastTab = localStorage.getItem('elite_active_tab') || 'chat';
+                    document.querySelector('.bottom-nav').style.display = 'flex';
+
+                    startDataSync();
+                    startUIRefreshLoop();
+                } else {
+                    // Kullanıcı bulunamadı, motorları başlat
+                    startDataSync();
+                    startUIRefreshLoop();
+                }
+            } else {
+                // Giriş yok, motorları başlat
+                startDataSync();
+                startUIRefreshLoop();
+            }
+        });
+
+        // Sohbet Listesini Render Et (Kota dostu ve hızlı)
+        let lastSidebarHTML = "";
+        function renderSidebar(chats) {
+            const sidebarList = document.getElementById('sidebarChatList');
+            if (!sidebarList) return;
+
+            if (chats.length === 0) {
+                const emptyHTML = '<div style="text-align: center; padding: 20px; color: #8e8e93; font-size: 12px;">Henüz sohbet yok.</div>';
+                if (lastSidebarHTML !== emptyHTML) {
+                    sidebarList.innerHTML = emptyHTML;
+                    lastSidebarHTML = emptyHTML;
+                }
+                return;
+            }
+
+            const sidebarHTML = chats.map(chat => {
+                const partner = getChatPartner(chat.id) || chat;
+                return `
+                <div class="chat-item ${activeChatId === chat.id ? 'active' : ''}" 
+                     onclick="selectChat('${chat.id}')" 
+                     data-time="${chat.lastMessageTime}">
+                    <div class="chat-item-avatar" style="background-image: url('${partner.avatar}');" onclick="event.stopPropagation(); showUserProfile('${partner.username}')">
+                        ${chat.isOnline ? '<div class="online-dot"></div>' : ''}
+                    </div>
+                    <div class="chat-item-content">
+                        <div class="chat-item-name">${getDisplayNameHTML(partner.name)}</div>
+                        <div class="chat-item-preview">${chat.lastMessage} ${chat.unreadCount > 0 ? `<span class="unread-badge">${chat.unreadCount}</span>` : ''}</div>
+                    </div>
+                    <div class="chat-item-time"></div>
+                </div>
+            `}).join('');
+
+            // Sadece HTML değişmişse DOM'u güncelle
+            if (lastSidebarHTML !== sidebarHTML) {
+                lastSidebarHTML = sidebarHTML;
+                sidebarList.innerHTML = sidebarHTML;
+                updateRelativeTimes();
+            }
+        }
+
+        updateRelativeTimes();
+        setInterval(updateRelativeTimes, 30000);
+    </script>
+</body>
+
+</html>
